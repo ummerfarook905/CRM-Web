@@ -48,16 +48,16 @@ const displayDuration = (minutes?: number) => {
 const employeeName = (request: OvertimeRequest) => [request.employee?.user?.firstName, request.employee?.user?.lastName].filter(Boolean).join(" ") || "Employee";
 const employeeNumber = (request: OvertimeRequest) => request.employeeNo ?? request.employee?.employeeNo ?? request.employeeId ?? request.employee?.id ?? "—";
 const unwrapList = (response: unknown): ListResponse => {
-  const root = response as { data?: unknown };
-  const data = root?.data as { data?: unknown; meta?: Record<string, unknown> } | undefined;
+  const root = response && typeof response === "object" ? response as { data?: unknown; pagination?: Record<string, unknown>; meta?: Record<string, unknown> } : {};
+  const data = root.data as { data?: unknown; pagination?: Record<string, unknown>; meta?: Record<string, unknown> } | undefined;
   const records = Array.isArray(data?.data) ? data.data as OvertimeRequest[] : Array.isArray(data) ? data as OvertimeRequest[] : [];
-  const meta = data?.meta ?? {};
+  const pagination = root.pagination ?? root.meta ?? data?.pagination ?? data?.meta ?? {};
   return {
     items: records,
-    total: Number(meta.total ?? records.length),
-    page: Number(meta.page ?? 1),
-    limit: Number(meta.limit ?? 20),
-    totalPages: Number(meta.totalPages ?? 1),
+    total: Number(pagination.total ?? records.length),
+    page: Number(pagination.page ?? 1),
+    limit: Number(pagination.limit ?? 20),
+    totalPages: Number(pagination.totalPages ?? Math.max(1, Math.ceil(records.length / Number(pagination.limit ?? 20)))),
   };
 };
 
