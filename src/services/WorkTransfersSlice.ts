@@ -156,11 +156,11 @@ const initialState: WorkTransfersState = {
 
 export const fetchWorkTransfers = createAsyncThunk<
   { items: WorkTransfer[]; pagination: TransferPagination },
-  { status: WorkTransferStatus; page: number; limit?: number },
+  { status: WorkTransferStatus | ""; page: number; limit?: number },
   { rejectValue: string }
 >("workTransfers/fetch", async ({ status, page, limit = 20 }, { rejectWithValue }) => {
   try {
-    const response = await api.get("/work-transfers", { params: { status, page, limit } });
+    const response = await api.get("/work-transfers", { params: { ...(status ? { status } : {}), page, limit } });
     assertSuccess(response.data);
     const rows = rowsFromResponse(response.data, ["items", "workTransfers", "transfers"]);
     return {

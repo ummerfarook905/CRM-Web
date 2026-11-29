@@ -14,7 +14,12 @@ import {
   type WorkTransferStatus,
 } from "../../services/WorkTransfersSlice";
 
-const statuses: WorkTransferStatus[] = ["PENDING", "APPROVED", "REJECTED"];
+const statuses: Array<{ value: WorkTransferStatus | ""; label: string }> = [
+  { value: "", label: "All" },
+  { value: "PENDING", label: "Pending" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "REJECTED", label: "Rejected" },
+];
 const statusLabel = (value: string) => value.charAt(0) + value.slice(1).toLowerCase();
 const dateTimeLabel = (value: string) => {
   if (!value) return "—";
@@ -32,7 +37,7 @@ export default function WorkTransfers() {
   const role = useAppSelector((state) => state.auth.user?.role);
   const transferState = useAppSelector((state) => state.workTransfers);
   const workOrderState = useAppSelector((state) => state.workMonitoring);
-  const [status, setStatus] = useState<WorkTransferStatus>("PENDING");
+  const [status, setStatus] = useState<WorkTransferStatus | "">("");
   const [page, setPage] = useState(1);
   const [decisionDraft, setDecisionDraft] = useState<DecisionDraft | null>(null);
   const [decisionNote, setDecisionNote] = useState("");
@@ -159,8 +164,8 @@ export default function WorkTransfers() {
           </div>
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter work transfers by status">
             {statuses.map((item) => (
-              <button key={item} type="button" aria-pressed={status === item} onClick={() => { setStatus(item); setPage(1); }} className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${status === item ? "bg-emerald-700 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
-                {statusLabel(item)}
+              <button key={item.value || "ALL"} type="button" aria-pressed={status === item.value} onClick={() => { setStatus(item.value); setPage(1); }} className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${status === item.value ? "bg-emerald-700 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                {item.label}
               </button>
             ))}
             <button type="button" title="Refresh transfers" aria-label="Refresh transfers" onClick={() => void dispatch(fetchWorkTransfers({ status, page, limit: 20 }))} className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"><RefreshCw size={15} /></button>
@@ -171,7 +176,7 @@ export default function WorkTransfers() {
         {transferState.loading ? (
           <p role="status" className="p-12 text-center text-sm text-slate-500">Loading transfer requests…</p>
         ) : !transferState.error && transferState.items.length === 0 ? (
-          <div className="p-12 text-center"><ArrowRightLeft size={27} className="mx-auto text-slate-300" /><p className="mt-3 text-sm font-semibold text-slate-700">No {statusLabel(status).toLowerCase()} transfers</p><p className="mt-1 text-xs text-slate-500">Transfer requests will appear here when submitted.</p></div>
+          <div className="p-12 text-center"><ArrowRightLeft size={27} className="mx-auto text-slate-300" /><p className="mt-3 text-sm font-semibold text-slate-700">No {status ? `${statusLabel(status).toLowerCase()} ` : ""}transfers</p><p className="mt-1 text-xs text-slate-500">Transfer requests will appear here when submitted.</p></div>
         ) : transferState.items.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[980px] text-left text-sm">
