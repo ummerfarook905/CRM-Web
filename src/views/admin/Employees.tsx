@@ -6,6 +6,7 @@ import {
   Search,
   Plus,
   Eye,
+  EyeOff,
   Pencil,
   Trash2,
   X,
@@ -48,6 +49,8 @@ function getInitials(name: string): string {
 
 export default function Employees() {
   const vm = useEmployeesViewModel();
+  const [showEmployeePassword, setShowEmployeePassword] = React.useState(false);
+  const [showAdminPassword, setShowAdminPassword] = React.useState(false);
 
   const {
     employees,
@@ -657,18 +660,28 @@ export default function Employees() {
 
                   {modalMode === "add" && (
                     <FormField label="Password" required>
-                      <input
-                        type="password"
-                        required
-                        minLength={8}
-                        autoComplete="new-password"
-                        value={form.password}
-                        onChange={(event) =>
-                          updateForm("password", event.target.value)
-                        }
-                        placeholder="Create employee password"
-                        className={inputClass}
-                      />
+                      <div className="relative">
+                        <input
+                          type={showEmployeePassword ? "text" : "password"}
+                          required
+                          minLength={8}
+                          autoComplete="new-password"
+                          value={form.password}
+                          onChange={(event) =>
+                            updateForm("password", event.target.value)
+                          }
+                          placeholder="Create employee password"
+                          className={`${inputClass} pr-10`}
+                        />
+                        <button
+                          type="button"
+                          aria-label={showEmployeePassword ? "Hide password" : "Show password"}
+                          onClick={() => setShowEmployeePassword((visible) => !visible)}
+                          className="absolute inset-y-0 right-0 inline-flex items-center px-3 text-slate-500"
+                        >
+                          {showEmployeePassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
                     </FormField>
                   )}
 
@@ -811,7 +824,7 @@ export default function Employees() {
               {([ ["firstName", "First name"], ["lastName", "Last name"] ] as const).map(([key, label]) => <label key={key} className="text-sm font-medium text-slate-700">{label}<input required maxLength={100} value={adminForm[key]} onChange={(event) => setAdminForm((current) => ({ ...current, [key]: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 outline-none focus:border-emerald-600"/></label>)}
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">Email<input required type="email" autoComplete="email" value={adminForm.email} onChange={(event) => setAdminForm((current) => ({ ...current, email: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 outline-none focus:border-emerald-600"/></label>
               <label className="text-sm font-medium text-slate-700">Phone (optional)<input type="tel" autoComplete="tel" value={adminForm.phone} onChange={(event) => setAdminForm((current) => ({ ...current, phone: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 outline-none focus:border-emerald-600"/></label>
-              <label className="text-sm font-medium text-slate-700">Password<input required type="password" autoComplete="new-password" minLength={8} value={adminForm.password} onChange={(event) => setAdminForm((current) => ({ ...current, password: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 outline-none focus:border-emerald-600"/></label>
+              <label className="text-sm font-medium text-slate-700">Password<span className="relative mt-1.5 block"><input required type={showAdminPassword ? "text" : "password"} autoComplete="new-password" minLength={8} value={adminForm.password} onChange={(event) => setAdminForm((current) => ({ ...current, password: event.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2.5 pr-10 outline-none focus:border-emerald-600"/><button type="button" aria-label={showAdminPassword ? "Hide password" : "Show password"} onClick={() => setShowAdminPassword((visible) => !visible)} className="absolute inset-y-0 right-0 inline-flex items-center px-3 text-slate-500">{showAdminPassword ? <EyeOff size={16}/> : <Eye size={16}/>}</button></span></label>
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" disabled={adminSaving} onClick={() => setAdminFormOpen(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Cancel</button><button type="submit" disabled={adminSaving} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{adminSaving ? "Creating…" : "Create Admin User"}</button></div>
           </form>

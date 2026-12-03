@@ -134,13 +134,14 @@ interface ApiCustomer {
   companyName?: string | null;
   company?: string | { name?: string | null } | null;
   customer?: ApiCustomer | null;
-  profile?: { firstName?: string | null; lastName?: string | null; name?: string | null; email?: string | null; phone?: string | null } | null;
+  profile?: { firstName?: string | null; lastName?: string | null; name?: string | null; email?: string | null; phone?: string | null; isActive?: boolean } | null;
   user?: {
     firstName?: string | null;
     lastName?: string | null;
     name?: string | null;
     email?: string | null;
     phone?: string | null;
+    isActive?: boolean;
   } | null;
   addresses?: ApiAddress[] | null;
 }
@@ -192,7 +193,7 @@ function mapApiCustomer(rawCustomer: ApiCustomer): Customer {
     email: text(user?.email, apiCustomer.email) || "—",
     phone: text(user?.phone, apiCustomer.phone) || "—",
     city: text(addresses[0]?.city, addresses[0]?.district) || "—",
-    status: apiCustomer.isActive === false || apiCustomer.status?.toLowerCase() === "inactive" ? "Inactive" : "Active",
+    status: user?.isActive === false || apiCustomer.isActive === false || apiCustomer.status?.toLowerCase() === "inactive" ? "Inactive" : "Active",
 
     serviceLocations: addresses.map((address) => ({
       id: address.id ?? "",
@@ -339,6 +340,19 @@ export const updateCustomer = createAsyncThunk<
   }
 );
 
+export const updateCustomerStatus = createAsyncThunk<
+  { customerId: string; isActive: boolean },
+  { customerId: string; userId: string; isActive: boolean },
+  { rejectValue: string }
+>("customers/updateStatus", async ({ customerId, userId, isActive }, { rejectWithValue }) => {
+  try {
+    await api.patch(`/users/${encodeURIComponent(userId)}/status`, { isActive });
+    return { customerId, isActive };
+  } catch (error: unknown) {
+    return rejectWithValue(getErrorMessage(error));
+  }
+});
+
 export const setCustomerPassword = createAsyncThunk<
   string,
   { id: string; newPassword: string },
@@ -434,6 +448,13 @@ const customerSlice = createSlice({
         state.updating = false;
         state.error =
           action.payload ?? "Failed to update customer.";
+      })
+      .addCase(updateCustomerStatus.fulfilled, (state, action) => {
+        state.customers = state.customers.map((customer) =>
+          customer.id === action.payload.customerId
+            ? { ...customer, status: action.payload.isActive ? "Active" : "Inactive" }
+            : customer
+        );
       })
 
       .addCase(deleteCustomer.pending, (state) => {

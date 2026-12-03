@@ -7,6 +7,7 @@ import {
   Calendar,
   Edit3,
   Eye,
+  EyeOff,
   FileText,
   KeyRound,
   MapPin,
@@ -20,16 +21,20 @@ import {
 
 import type { Customer } from "../../models/admin/Customer";
 import { useCustomerViewModel } from "../../viewmodels/admin/UseCustomerViewModel";
-import { useAppDispatch } from "../../app/Hooks";
-import { createCustomer, setCustomerPassword, type CreateCustomerDto } from "../../services/CustomerSlice";
+import { useAppDispatch, useAppSelector } from "../../app/Hooks";
+import { createCustomer, setCustomerPassword, updateCustomerStatus, type CreateCustomerDto } from "../../services/CustomerSlice";
 
 export default function CustomerManagement() {
   const dispatch = useAppDispatch();
+  const role = useAppSelector((state) => state.auth.user?.role);
+  const canDelete = role === "admin" || role === "super_admin";
   const [showCreate, setShowCreate] = useState(false);
   const [passwordTarget, setPasswordTarget] = useState<Customer | null>(null);
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [statusUpdatingId, setStatusUpdatingId] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState("");
   const {
     customers,
     filteredCustomers,
@@ -60,6 +65,25 @@ export default function CustomerManagement() {
     setPasswordMessage("");
     setPasswordError("");
     setPasswordTarget(customer);
+  };
+
+  const toggleCustomerStatus = async (customer: Customer) => {
+    if (!customer.userId || !customer.hasLoginAccount) return;
+    setStatusUpdatingId(customer.id);
+    setStatusError("");
+    try {
+      await dispatch(updateCustomerStatus({
+        customerId: customer.id,
+        userId: customer.userId,
+        isActive: customer.status !== "Active",
+      })).unwrap();
+    } catch (cause: unknown) {
+      setStatusError(
+        cause instanceof Error ? cause.message : "Unable to update account status.",
+      );
+    } finally {
+      setStatusUpdatingId(null);
+    }
   };
 
   const savePassword = async (newPassword: string) => {
@@ -140,6 +164,11 @@ export default function CustomerManagement() {
       {passwordError && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {passwordError}
+        </div>
+      )}
+      {statusError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {statusError}
         </div>
       )}
 
@@ -311,7 +340,17 @@ export default function CustomerManagement() {
                     className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
                   ><KeyRound size={16} />Set password</button>}
 
-                  <button
+                  {canDelete && customer.hasLoginAccount && <button
+                    type="button"
+                    disabled={statusUpdatingId === customer.id}
+                    onClick={() => void toggleCustomerStatus(customer)}
+                    aria-label={`${customer.status === "Active" ? "Deactivate" : "Activate"} ${customer.name}`}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 disabled:opacity-50"
+                  >
+                    {customer.status === "Active" ? "Deactivate account" : "Activate account"}
+                  </button>}
+
+                  {canDelete && <button
                     type="button"
                     onClick={() => handleDeleteCustomer(customer)}
                     aria-label={`Delete ${customer.name}`}
@@ -319,7 +358,7 @@ export default function CustomerManagement() {
                   >
                     <Trash2 size={16} />
                     Delete
-                  </button>
+                  </button>}
                 </div>
               </div>
             ))
@@ -443,7 +482,18 @@ export default function CustomerManagement() {
                           <KeyRound size={16} />
                         </button>}
 
-                        <button
+                        {canDelete && customer.hasLoginAccount && <button
+                          type="button"
+                          disabled={statusUpdatingId === customer.id}
+                          onClick={() => void toggleCustomerStatus(customer)}
+                          title={customer.status === "Active" ? "Deactivate account" : "Activate account"}
+                          aria-label={`${customer.status === "Active" ? "Deactivate" : "Activate"} ${customer.name}`}
+                          className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
+                        >
+                          {customer.status === "Active" ? "Deactivate" : "Activate"}
+                        </button>}
+
+                        {canDelete && <button
                           type="button"
                           onClick={() => handleDeleteCustomer(customer)}
                           title="Delete customer"
@@ -451,7 +501,7 @@ export default function CustomerManagement() {
                           className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
                         >
                           <Trash2 size={16} />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -1168,6 +1218,7 @@ function InputField({
   type = "text",
   required = false,
 }: InputFieldProps) {
+  const [showPassword, setShowPassword] = useState(false);
   const inputId = `customer-${label
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")}`;
@@ -1182,15 +1233,27 @@ function InputField({
         {required && <span className="ml-1 text-red-500">*</span>}
       </label>
 
-      <input
-        id={inputId}
-        type={type}
-        value={value}
-        required={required}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-      />
+      <div className="relative">
+        <input
+          id={inputId}
+          type={type === "password" && showPassword ? "text" : type}
+          value={value}
+          required={required}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 pr-10 text-sm outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+        />
+        {type === "password" && (
+          <button
+            type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            onClick={() => setShowPassword((visible) => !visible)}
+            className="absolute inset-y-0 right-0 inline-flex items-center px-3 text-slate-500"
+          >
+            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

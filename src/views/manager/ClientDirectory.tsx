@@ -2,6 +2,7 @@ import {
   Calendar,
   Edit3,
   Eye,
+  EyeOff,
   FileText,
   MapPin,
   Plus,
@@ -1203,6 +1204,7 @@ function InputField({
   placeholder,
   type = "text",
 }: InputFieldProps) {
+  const [showPassword, setShowPassword] = useState(false);
   return (
     <div>
 
@@ -1210,15 +1212,25 @@ function InputField({
         {label}
       </label>
 
-      <input
-        type={type}
-        value={value}
-        onChange={(event) =>
-          onChange(event.target.value)
-        }
-        placeholder={placeholder}
-        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-      />
+      <div className="relative">
+        <input
+          type={type === "password" && showPassword ? "text" : type}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 pr-10 text-sm outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+        />
+        {type === "password" && (
+          <button
+            type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            onClick={() => setShowPassword((visible) => !visible)}
+            className="absolute inset-y-0 right-0 inline-flex items-center px-3 text-slate-500"
+          >
+            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        )}
+      </div>
 
     </div>
   );

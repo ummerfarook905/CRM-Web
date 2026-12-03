@@ -22,6 +22,7 @@ import {
   ChartNoAxesColumn,
   ArrowRightLeft,
   Package,
+  ClipboardCheck,
 } from "lucide-react";
 
 import { useState } from "react";
@@ -74,6 +75,7 @@ export default function AdminSideNav({
           path: "/admin/WorkTransfers",
           icon: ArrowRightLeft,
         },
+        { name: "Office Work", path: "/admin/OfficeWork", icon: ClipboardCheck },
         {
           name: "Expense Claims",
           path: "/admin/Expenses",

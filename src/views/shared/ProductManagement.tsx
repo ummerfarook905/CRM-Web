@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { useAppSelector } from "../../app/Hooks";
 import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
   createProduct,
@@ -37,6 +38,8 @@ function statusLabel(product: Product): string {
 }
 
 export default function ProductManagement() {
+  const role = useAppSelector((state) => state.auth.user?.role);
+  const canDelete = role === "admin" || role === "super_admin";
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -214,9 +217,9 @@ export default function ProductManagement() {
                   <button type="button" onClick={() => openEdit(product)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                     <Pencil size={15} /> Edit
                   </button>
-                  <button type="button" onClick={() => void removeProduct(product)} disabled={deletingId === product.id} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
+                  {canDelete && <button type="button" onClick={() => void removeProduct(product)} disabled={deletingId === product.id} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
                     <Trash2 size={15} /> {deletingId === product.id ? "Deleting…" : "Delete"}
-                  </button>
+                  </button>}
                 </div>
               </article>
             ))}

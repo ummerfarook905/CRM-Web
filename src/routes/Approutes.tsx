@@ -41,6 +41,7 @@ import LeaveReviews from "../views/shared/LeaveReviews";
 import BillingManagement from "../views/shared/BillingManagement";
 import ProductManagement from "../views/shared/ProductManagement";
 import WorkTransfers from "../views/shared/WorkTransfers";
+import OfficeTasks from "../views/shared/OfficeTasks";
 
 
 export default function AppRoutes() {
@@ -94,7 +95,7 @@ export default function AppRoutes() {
 
       <Route
         element={
-          <ProtectedRoute allowedRole={["admin", "super_admin"]} />
+          <ProtectedRoute allowedRole={["admin", "super_admin", "manager"]} />
         }
       >
         <Route
@@ -168,6 +169,7 @@ export default function AppRoutes() {
           <Route path="WorkTransfers" element={<WorkTransfers />} />
 
           <Route path="Billing" element={<BillingManagement />} />
+          <Route path="OfficeWork" element={<OfficeTasks />} />
 
         </Route>
       </Route>
@@ -249,6 +251,7 @@ export default function AppRoutes() {
           <Route path="WorkingCalendar" element={<WorkingCalendar />} />
 
           <Route path="Billing" element={<BillingManagement />} />
+          <Route path="OfficeWork" element={<OfficeTasks />} />
 
         </Route>
       </Route>
@@ -259,6 +262,7 @@ export default function AppRoutes() {
           <Route path="leave-applications" element={<LeaveApplications />} />
           <Route path="working-calendar" element={<WorkingCalendar />} />
           <Route path="billing" element={<BillingManagement />} />
+          <Route path="office-work" element={<OfficeTasks />} />
         </Route>
       </Route>
 

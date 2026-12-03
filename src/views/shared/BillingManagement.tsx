@@ -55,7 +55,7 @@ const emptyItem = (): EditItem => ({ category: "MATERIAL", description: "", quan
 export default function BillingManagement() {
   const user = useAppSelector((state) => state.auth.user);
   const role = user?.role ?? "";
-  const isAdmin = role === "admin" || role === "super_admin";
+  const isAdmin = role === "admin" || role === "super_admin" || role === "manager";
   const isManager = role === "manager";
   const isSupervisor = role === "employee" && user?.designation?.trim().toLowerCase() === "supervisor";
   const [invoices, setInvoices] = useState<Row[]>([]);

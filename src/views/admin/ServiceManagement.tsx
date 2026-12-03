@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect } from "react";
+import { useAppSelector } from "../../app/Hooks";
 import { createPortal } from "react-dom";
 
 import {useServiceManagementViewModel} from "../../viewmodels/admin/UseServiceManagementViewModel";
@@ -37,6 +38,8 @@ const statusStyles: Record<string, string> = {
 
 export default function ServiceManagement() {
   const vm = useServiceManagementViewModel();
+  const role = useAppSelector((state) => state.auth.user?.role);
+  const canDelete = role === "admin" || role === "super_admin";
   const { employees: teamMembers, loading: teamLoading, error: teamError } = useAssignableEmployees();
 
   return (
@@ -369,7 +372,7 @@ export default function ServiceManagement() {
                   key={service.id}
                   service={service}
                   onEdit={() => vm.openEditService(service)}
-                  onDelete={() => vm.handleDeleteService(service.id)}
+                  onDelete={canDelete ? () => vm.handleDeleteService(service.id) : undefined}
                 />
               ))}
 
@@ -443,7 +446,7 @@ export default function ServiceManagement() {
                         <Edit size={16} />
                       </button>
 
-                      <button
+                      {canDelete && <button
                         type="button"
                         onClick={() => void vm.handleDeleteCategory(category.id)}
                         disabled={count > 0}
@@ -456,7 +459,7 @@ export default function ServiceManagement() {
                         aria-label={`Delete category ${category.name}`}
                       >
                         <Trash2 size={16} />
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 );
@@ -1038,7 +1041,7 @@ function ServiceCard({
 }: {
   service: Service;
   onEdit: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
 }) {
   return (
     <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200">
@@ -1104,13 +1107,13 @@ function ServiceCard({
           <Edit size={14} /> Edit Service
         </button>
 
-        <button
+        {onDelete && <button
           type="button"
           onClick={onDelete}
           className="mt-2 w-full rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-100"
         >
           Delete Service
-        </button>
+        </button>}
       </div>
     </article>
   );

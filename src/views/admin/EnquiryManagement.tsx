@@ -5,6 +5,7 @@ import {
   CheckCircle,
   Clock,
   Eye,
+  EyeOff,
   FilePlus2,
   Mail,
   MapPin,
@@ -161,6 +162,8 @@ export default function EnquiryManagement() {
     const role = `${person.role ?? ""} ${person.designation}`.toLowerCase();
     return role.includes("technician") || role.includes("engineer") || person.employeeNo.startsWith("SGPLTEMP") || role.includes("temp staff");
   });
+  const role = useAppSelector((state) => state.auth.user?.role);
+  const canDelete = role === "admin" || role === "super_admin";
   const services = useAppSelector((state) => state.services.items);
   const customers = useAppSelector((state) => state.customers.customers);
 
@@ -777,7 +780,7 @@ const addEnquiry = async (
                     <Mail size={15} />
                   </IconButton>
 
-                  <button
+                  {canDelete && <button
                     type="button"
                     title={deletingEnquiryId === enquiry.id ? "Deleting enquiry" : "Delete enquiry"}
                     aria-label={deletingEnquiryId === enquiry.id ? "Deleting enquiry" : "Delete enquiry"}
@@ -786,7 +789,7 @@ const addEnquiry = async (
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 text-rose-600 transition hover:bg-rose-50 hover:text-rose-700 disabled:cursor-wait disabled:opacity-50"
                   >
                     <Trash2 size={15} />
-                  </button>
+                  </button>}
 
                   {enquiry.status !== "Converted" && (
                     <button
@@ -905,7 +908,7 @@ const addEnquiry = async (
                         <Mail size={15} />
                       </IconButton>
 
-                      <button
+                      {canDelete && <button
                         type="button"
                         title={deletingEnquiryId === enquiry.id ? "Deleting enquiry" : "Delete enquiry"}
                         aria-label={deletingEnquiryId === enquiry.id ? "Deleting enquiry" : "Delete enquiry"}
@@ -914,7 +917,7 @@ const addEnquiry = async (
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 text-rose-600 transition hover:bg-rose-50 hover:text-rose-700 disabled:cursor-wait disabled:opacity-50"
                       >
                         <Trash2 size={15} />
-                      </button>
+                      </button>}
 
                       {enquiry.status !== "Converted" && (
                         <button
@@ -1921,6 +1924,7 @@ function Field({
   type?: string;
   required?: boolean;
 }) {
+  const [showPassword, setShowPassword] = useState(false);
   return (
     <div>
       <label className="mb-1.5 block text-sm font-semibold text-slate-700">
@@ -1928,14 +1932,26 @@ function Field({
         {required && <span className="ml-1 text-red-500">*</span>}
       </label>
 
-      <input
-        type={type}
-        required={required}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        className="w-full rounded-lg border border-slate-200 px-3 py-3 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-      />
+      <div className="relative">
+        <input
+          type={type === "password" && showPassword ? "text" : type}
+          required={required}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          className="w-full rounded-lg border border-slate-200 px-3 py-3 pr-10 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+        />
+        {type === "password" && (
+          <button
+            type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            onClick={() => setShowPassword((visible) => !visible)}
+            className="absolute inset-y-0 right-0 inline-flex items-center px-3 text-slate-500"
+          >
+            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
