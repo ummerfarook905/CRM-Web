@@ -211,10 +211,7 @@ export const fetchTransferTargets = createAsyncThunk<
     });
     return { workOrderId, items };
   } catch (error) {
-    const message = axios.isAxiosError(error) && error.response?.status === 404
-      ? "Eligible technician availability is not exposed to admin/manager accounts yet. The backend must add an authorized same-company target endpoint."
-      : apiError(error, "Could not load eligible technicians");
-    return rejectWithValue(message);
+    return rejectWithValue(apiError(error, "Could not load eligible technicians"));
   }
 });
 

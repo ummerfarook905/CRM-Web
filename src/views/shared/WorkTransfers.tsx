@@ -26,7 +26,7 @@ const dateTimeLabel = (value: string) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 };
-const activeOrder = (work: MonitoredWorkOrder) => !["COMPLETED", "CANCELLED"].includes(work.status.toUpperCase().replaceAll(" ", "_"));
+const activeOrder = (work: MonitoredWorkOrder) => !["COMPLETED", "APPROVED", "CANCELLED"].includes(work.status.toUpperCase().replaceAll(" ", "_"));
 const activeAssignment = (assignment: MonitoredWorkOrder["assignments"][number]) =>
   assignment.employeeId && !["COMPLETED", "CANCELLED", "REJECTED"].includes(assignment.status.toUpperCase().replaceAll(" ", "_"));
 
