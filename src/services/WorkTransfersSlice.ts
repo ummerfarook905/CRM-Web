@@ -11,6 +11,7 @@ export interface WorkTransfer {
   workOrderNumber: string;
   requestingTechnician: string;
   proposedTechnician: string;
+  proposedEmployeeId?: string;
   reason: string;
   note: string;
   requestedAt: string;
@@ -118,7 +119,10 @@ function mapTransfer(value: RecordValue): WorkTransfer {
     workOrderId: text(value.workOrderId ?? workOrder.id),
     workOrderNumber: text(value.workOrderNumber ?? workOrder.workOrderNumber ?? workOrder.reference, "Work order"),
     requestingTechnician: personName(value.requestingTechnician ?? value.requestingTechnicianName ?? fromEmployee),
-    proposedTechnician: personName(value.proposedTechnician ?? value.proposedTechnicianName ?? toEmployee),
+    proposedTechnician: toEmployee || value.proposedTechnician || value.proposedTechnicianName
+      ? personName(value.proposedTechnician ?? value.proposedTechnicianName ?? toEmployee)
+      : "Manager to select",
+    proposedEmployeeId: text(value.toEmployeeId ?? record(toEmployee).id) || undefined,
     reason: text(value.reason),
     note: text(value.note),
     requestedAt: text(value.requestedAt ?? value.createdAt),
@@ -174,12 +178,13 @@ export const fetchWorkTransfers = createAsyncThunk<
 
 export const decideWorkTransfer = createAsyncThunk<
   { transferId: string; decision: "APPROVED" | "REJECTED" },
-  { transferId: string; decision: "APPROVED" | "REJECTED"; note?: string },
+  { transferId: string; decision: "APPROVED" | "REJECTED"; toEmployeeId?: string; note?: string },
   { rejectValue: string }
->("workTransfers/decide", async ({ transferId, decision, note }, { rejectWithValue }) => {
+>("workTransfers/decide", async ({ transferId, decision, toEmployeeId, note }, { rejectWithValue }) => {
   try {
     const response = await api.patch(`/work-transfers/${encodeURIComponent(transferId)}/decision`, {
       decision,
+      ...(decision === "APPROVED" && toEmployeeId ? { toEmployeeId } : {}),
       ...(note?.trim() ? { note: note.trim() } : {}),
     });
     assertSuccess(response.data);

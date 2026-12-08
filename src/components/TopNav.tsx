@@ -21,6 +21,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/axios";
 import AuthViewModel from "../viewmodels/auth/AuthViewModel";
+import { notificationPath } from "../utils/notificationRouting";
+import { checkInClosedMessage, CHECK_IN_WINDOWS_TEXT, currentPosition, isCheckInOpen, nextCheckInOpening } from "../utils/attendanceTiming";
 
 interface TopNavProps {
   role: "admin" | "manager";
@@ -222,11 +224,38 @@ export default function TopNav({
 
   useEffect(() => {
     void loadUnreadCount();
+    // NotificationToast / web push signal new notifications.
+    const reload = () => void loadUnreadCount();
+    window.addEventListener("crm:notifications-changed", reload);
+    return () => window.removeEventListener("crm:notifications-changed", reload);
   }, []);
 
   // Attendance state is confirmed by the API before updating the menu.
   const [checkInTime, setCheckInTime] = useState<string | null>(null);
   const [checkOutTime, setCheckOutTime] = useState<string | null>(null);
+  // Re-evaluated every 30 s so the button opens/closes with the windows.
+  const [clock, setClock] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const checkInOpen = isCheckInOpen(clock);
+  const nextOpening = nextCheckInOpening(clock);
+
+  // Restore today's state after a reload; only staff (managers) check in.
+  useEffect(() => {
+    if (role !== "manager") return;
+    let cancelled = false;
+    api.get("/attendance/today")
+      .then((response) => {
+        const data = response.data?.data ?? response.data;
+        if (cancelled || !data) return;
+        if (data.checkInTime) setCheckInTime(attendanceTimeLabel(data.checkInTime));
+        if (data.checkOutTime) setCheckOutTime(attendanceTimeLabel(data.checkOutTime));
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [role]);
 
   const openProfile = (mode: "view" | "edit") => {
     setEditName(name);
@@ -241,10 +270,16 @@ export default function TopNav({
 
   const handleCheckIn = async () => {
     if (checkInTime || attendanceActionLoading) return;
+    if (!isCheckInOpen()) {
+      setAttendanceActionError(checkInClosedMessage());
+      return;
+    }
     setAttendanceActionLoading(true);
     setAttendanceActionError("");
     try {
-      const response = await api.post("/attendance/check-in");
+      // Location is optional at check-in but recorded when the browser allows it.
+      const position = await currentPosition().catch(() => null);
+      const response = await api.post("/attendance/check-in", position ?? {});
       const data = response.data?.data ?? response.data;
       setCheckInTime(attendanceTimeLabel(data?.checkInTime ?? data?.checkIn));
       setCheckOutTime(null);
@@ -262,8 +297,16 @@ export default function TopNav({
     if (!checkInTime || checkOutTime || attendanceActionLoading) return;
     setAttendanceActionLoading(true);
     setAttendanceActionError("");
+    let position: { latitude: number; longitude: number };
     try {
-      const response = await api.post("/attendance/check-out");
+      position = await currentPosition();
+    } catch (error) {
+      setAttendanceActionError(error instanceof Error ? error.message : "Your location is required to check out.");
+      setAttendanceActionLoading(false);
+      return;
+    }
+    try {
+      const response = await api.post("/attendance/check-out", position);
       const data = response.data?.data ?? response.data;
       setCheckOutTime(attendanceTimeLabel(data?.checkOutTime ?? data?.checkOut));
       setManagerMenuOpen(false);
@@ -403,7 +446,7 @@ export default function TopNav({
                     <ul className="max-h-[min(60vh,28rem)] divide-y divide-slate-100 overflow-y-auto">
                       {notifications.map((notification) => (
                         <li key={notification.id}>
-                          <button type="button" onClick={() => void markNotificationRead(notification)} disabled={notification.isRead || markingNotificationId === notification.id} className={`w-full px-4 py-3 text-left transition hover:bg-slate-50 disabled:cursor-default ${notification.isRead ? "bg-white" : "bg-emerald-50/60"}`}>
+                          <button type="button" onClick={() => { void markNotificationRead(notification); setNotificationsOpen(false); navigate(notificationPath(role, notification)); }} disabled={markingNotificationId === notification.id} className={`w-full px-4 py-3 text-left transition hover:bg-slate-50 disabled:cursor-default ${notification.isRead ? "bg-white" : "bg-emerald-50/60"}`}>
                             <div className="flex items-start gap-3">
                               <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.isRead ? "bg-slate-200" : "bg-emerald-600"}`} />
                               <span className="min-w-0 flex-1">
@@ -573,7 +616,8 @@ export default function TopNav({
                     {attendanceActionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{attendanceActionError}</p>}
                     <button
                       type="button"
-                      disabled={!!checkInTime || attendanceActionLoading}
+                      disabled={!!checkInTime || !checkInOpen || attendanceActionLoading}
+                      title={!checkInTime && !checkInOpen ? checkInClosedMessage(clock) : undefined}
                       onClick={() => void handleCheckIn()}
                       className="flex w-full items-center gap-3 rounded-lg bg-emerald-50 px-3 py-3 text-left text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -588,7 +632,11 @@ export default function TopNav({
                             ? "Saving check-in…"
                             : checkInTime
                             ? "Already checked in"
-                            : "Start your shift"}
+                            : checkInOpen
+                            ? "Start your shift"
+                            : nextOpening
+                            ? `Opens at ${nextOpening}`
+                            : `Closed · open ${CHECK_IN_WINDOWS_TEXT}`}
                         </span>
                       </span>
                     </button>
@@ -610,7 +658,7 @@ export default function TopNav({
                             ? "Saving check-out…"
                             : checkOutTime
                             ? "Already checked out"
-                            : "End your shift"}
+                            : "End your shift · shares your location"}
                         </span>
                       </span>
                     </button>

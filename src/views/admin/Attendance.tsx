@@ -14,9 +14,11 @@ import {
   BriefcaseBusiness,
   MapPin,
   UserPlus,
+  CalendarRange,
 } from "lucide-react";
+import AttendanceMonthlyReport, { MapButton, type ReportStaff } from "./AttendanceMonthlyReport";
 import { useAttendanceViewModel } from "../../viewmodels/admin/UseAttendanceViewModel";
-import type { AttendanceStatus } from "../../models/admin/Attendance";
+import type { AttendanceRecord, AttendanceStatus } from "../../models/admin/Attendance";
 import { api } from "../../api/axios";
 import { useAppSelector } from "../../app/Hooks";
 
@@ -61,6 +63,10 @@ export default function Attendance() {
   const [marking, setMarking] = useState(false);
   const [markError, setMarkError] = useState("");
   const [markSuccess, setMarkSuccess] = useState("");
+  // undefined = closed, null = open without a preselected staff member.
+  const [reportStaff, setReportStaff] = useState<ReportStaff | null | undefined>(undefined);
+  const openReportFor = (record: AttendanceRecord) =>
+    setReportStaff(record.staffRef ? { ...record.staffRef, name: record.name, employeeNo: record.employeeId } : null);
 
   const openMarkAttendance = async () => {
     setMarkingOpen(true); setMarkError(""); setStaffLoading(true);
@@ -150,7 +156,10 @@ export default function Attendance() {
             Monitor daily attendance, working hours and employee check-ins.
           </p>
         </div>
-        {canMarkAttendance && <button type="button" onClick={() => void openMarkAttendance()} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-900"><UserPlus size={16}/>Mark attendance</button>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setReportStaff(null)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-800 shadow-sm hover:bg-emerald-50"><CalendarRange size={16}/>Monthly report</button>
+          {canMarkAttendance && <button type="button" onClick={() => void openMarkAttendance()} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-900"><UserPlus size={16}/>Mark attendance</button>}
+        </div>
       </div>
 
       {canMarkAttendance && markSuccess && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{markSuccess}</p>}
@@ -439,11 +448,14 @@ export default function Attendance() {
                 </div>
                 <div className="min-w-0 col-span-2">
                   <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                    Check-in Location
+                    Locations
                   </p>
-                  <p className="mt-1 break-words text-sm text-slate-600">
-                    {record.location}
-                  </p>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    <MapButton label="Check-in" latitude={record.checkInLatitude} longitude={record.checkInLongitude} />
+                    {record.checkOut !== "—" && (
+                      <MapButton label="Check-out" latitude={record.checkOutLatitude} longitude={record.checkOutLongitude} />
+                    )}
+                  </div>
                 </div>
 
                 <div className="min-w-0">
@@ -475,7 +487,15 @@ export default function Attendance() {
               </div>
 
               {/* ACTION */}
-              <div className="mt-4 flex justify-end border-t border-slate-100 pt-3">
+              <div className="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  onClick={() => openReportFor(record)}
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+                >
+                  <CalendarRange size={16} />
+                  Monthly report
+                </button>
                 <button
                   type="button"
                   onClick={() => setSelectedRecord(record)}
@@ -528,7 +548,7 @@ export default function Attendance() {
                     "Department",
                     "Check In",
                     "Check Out",
-                    "Check-in Location",
+                    "Locations",
                     "Working Hours",
                     "Overtime",
                     "Status",
@@ -584,10 +604,13 @@ export default function Attendance() {
                       {record.checkOut}
                     </td>
 
-                    <td className="max-w-48 px-4 py-4 text-xs text-slate-600">
-                      <span className="block truncate" title={record.location}>
-                        {record.location}
-                      </span>
+                    <td className="px-4 py-4">
+                      <div className="flex flex-col gap-1.5">
+                        <MapButton label="Check-in" latitude={record.checkInLatitude} longitude={record.checkInLongitude} />
+                        {record.checkOut !== "—" && (
+                          <MapButton label="Check-out" latitude={record.checkOutLatitude} longitude={record.checkOutLongitude} />
+                        )}
+                      </div>
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-4">
@@ -605,7 +628,16 @@ export default function Attendance() {
                     </td>
 
                     <td className="px-4 py-4">
-                      <div className="flex justify-center">
+                      <div className="flex justify-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openReportFor(record)}
+                          title="Monthly report"
+                          aria-label={`Monthly report for ${record.name}`}
+                          className="rounded-lg p-2 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700"
+                        >
+                          <CalendarRange size={17} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => setSelectedRecord(record)}
@@ -764,20 +796,33 @@ export default function Attendance() {
                   value={selectedRecord.overtime}
                 />
 
-                <div className="col-span-2">
-                  <DetailItem
-                    icon={MapPin}
-                    label="Work Location"
-                    value={selectedRecord.location}
-                  />
-                </div>
+                <LocationItem
+                  label="Check-in Location"
+                  latitude={selectedRecord.checkInLatitude}
+                  longitude={selectedRecord.checkInLongitude}
+                />
+
+                <LocationItem
+                  label="Check-out Location"
+                  latitude={selectedRecord.checkOutLatitude}
+                  longitude={selectedRecord.checkOutLongitude}
+                  emptyText={selectedRecord.checkOut === "—" ? "Not checked out yet" : "Auto check-out at 5:30 PM"}
+                />
               </div>
 
-              <div className="border-t border-slate-200 pt-4">
+              <div className="flex gap-2 border-t border-slate-200 pt-4">
+                <button
+                  type="button"
+                  onClick={() => { openReportFor(selectedRecord); setSelectedRecord(null); }}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900"
+                >
+                  <CalendarRange size={16} />
+                  Monthly report
+                </button>
                 <button
                   type="button"
                   onClick={() => setSelectedRecord(null)}
-                  className="w-full rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                  className="flex-1 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
                   Close Details
                 </button>
@@ -785,6 +830,9 @@ export default function Attendance() {
             </div>
           </div>
         </div>
+      )}
+      {reportStaff !== undefined && (
+        <AttendanceMonthlyReport initialStaff={reportStaff} onClose={() => setReportStaff(undefined)} />
       )}
       {markingOpen && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !marking) setMarkingOpen(false); }}><section role="dialog" aria-modal="true" aria-labelledby="mark-attendance-title" className="w-full max-w-lg rounded-2xl bg-white shadow-2xl"><header className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">Workforce management</p><h2 id="mark-attendance-title" className="mt-1 text-xl font-bold text-slate-900">Regularize attendance</h2></div><button type="button" aria-label="Close" onClick={() => setMarkingOpen(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={19}/></button></header><form onSubmit={(event) => void saveAttendance(event)} className="space-y-4 p-5">{markError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{markError}</p>}<label className="block text-sm font-semibold text-slate-700">Staff member<select required value={staffId} onChange={(event) => setStaffId(event.target.value)} disabled={staffLoading || staff.length === 0} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal">{staffLoading ? <option value="">Loading staff…</option> : staff.length === 0 ? <option value="">No staff found</option> : staff.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}{employee.employeeNo ? ` · ${employee.employeeNo}` : ""}</option>)}</select></label><label className="block text-sm font-semibold text-slate-700">Attendance date<input type="date" value={vm.selectedDate} max={today()} readOnly className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-normal"/></label><label className="block text-sm font-semibold text-slate-700">Status<select value={markStatus} onChange={(event) => setMarkStatus(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal"><option value="PRESENT">Present</option><option value="ABSENT">Absent</option><option value="LEAVE">Leave</option><option value="HALF_DAY">Half day</option></select></label><div className="flex justify-end gap-2 pt-2"><button type="button" onClick={() => setMarkingOpen(false)} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">Cancel</button><button type="submit" disabled={marking || staffLoading || !staffId} className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{marking ? "Saving…" : "Save attendance"}</button></div></form></section></div>}
     </div>
@@ -887,6 +935,42 @@ function DetailItem({ icon: Icon, label, value }: DetailItemProps) {
         <p className="mt-1 break-words text-sm font-semibold text-slate-800">
           {value || "—"}
         </p>
+      </div>
+    </div>
+  );
+}
+
+function LocationItem({
+  label,
+  latitude,
+  longitude,
+  emptyText = "No location recorded",
+}: {
+  label: string;
+  latitude: number | null;
+  longitude: number | null;
+  emptyText?: string;
+}) {
+  const hasLocation = latitude != null && longitude != null;
+  return (
+    <div className="flex min-w-0 gap-3">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+        <MapPin size={17} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs text-slate-500">{label}</p>
+        {hasLocation ? (
+          <>
+            <p className="mt-1 break-words text-xs font-semibold text-slate-800">
+              {latitude.toFixed(6)}, {longitude.toFixed(6)}
+            </p>
+            <div className="mt-1.5">
+              <MapButton label="Open map" latitude={latitude} longitude={longitude} />
+            </div>
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-slate-500">{emptyText}</p>
+        )}
       </div>
     </div>
   );

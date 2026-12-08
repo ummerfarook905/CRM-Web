@@ -1,0 +1,78 @@
+/**
+ * Attendance timing rules, mirrored from the backend
+ * (spectra: src/modules/attendance/attendance-policy.ts). The server enforces
+ * them; the UI uses them to disable actions and explain why. Times are IST.
+ */
+const IST_OFFSET_MINUTES = 5 * 60 + 30;
+
+export const CHECK_IN_WINDOWS = [
+  { start: 9 * 60, end: 9 * 60 + 30 }, // 9:00 – 9:30 AM
+  { start: 13 * 60 + 30, end: 14 * 60 + 15 }, // 1:30 – 2:15 PM
+] as const;
+
+export const WORKDAY_END_MINUTES = 17 * 60 + 30;
+export const REQUIRED_DAILY_MINUTES = 8 * 60 + 30;
+export const CHECK_IN_WINDOWS_TEXT = "9:00–9:30 AM and 1:30–2:15 PM";
+
+export function minutesOfDayIst(date: Date = new Date()): number {
+  const total = date.getUTCHours() * 60 + date.getUTCMinutes() + IST_OFFSET_MINUTES;
+  return ((total % 1440) + 1440) % 1440;
+}
+
+export function isCheckInOpen(date: Date = new Date()): boolean {
+  const minute = minutesOfDayIst(date);
+  return CHECK_IN_WINDOWS.some((window) => minute >= window.start && minute <= window.end);
+}
+
+export function clockLabel(minutes: number): string {
+  const hours24 = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  return `${hours12}:${String(mins).padStart(2, "0")} ${hours24 >= 12 ? "PM" : "AM"}`;
+}
+
+export function nextCheckInOpening(date: Date = new Date()): string | null {
+  const minute = minutesOfDayIst(date);
+  const next = CHECK_IN_WINDOWS.find((window) => window.start > minute);
+  return next ? clockLabel(next.start) : null;
+}
+
+export function checkInClosedMessage(date: Date = new Date()): string {
+  const next = nextCheckInOpening(date);
+  return next
+    ? `Check-in is closed. It opens again at ${next} (check-in is open ${CHECK_IN_WINDOWS_TEXT}).`
+    : `Check-in is closed for today. Check-in is open ${CHECK_IN_WINDOWS_TEXT}.`;
+}
+
+/** Hours and minutes, e.g. 8h 30m. */
+export function formatMinutes(minutes: number | null | undefined): string {
+  if (minutes == null || !Number.isFinite(minutes)) return "—";
+  const value = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(value / 60);
+  const mins = value % 60;
+  if (hours === 0) return `${mins}m`;
+  return mins === 0 ? `${hours}h` : `${hours}h ${mins}m`;
+}
+
+export function mapsUrl(latitude: number, longitude: number): string {
+  return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+}
+
+/** Current browser position; rejects with a user-facing message. */
+export function currentPosition(): Promise<{ latitude: number; longitude: number }> {
+  return new Promise((resolve, reject) => {
+    if (!("geolocation" in navigator)) {
+      reject(new Error("This browser cannot share your location, which is required to check out."));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+      (error) => reject(new Error(
+        error.code === error.PERMISSION_DENIED
+          ? "Location permission was denied. Allow location access for this site to check out."
+          : "Could not get your location. Check your connection and try again.",
+      )),
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  });
+}

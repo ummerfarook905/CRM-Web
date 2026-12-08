@@ -20,11 +20,18 @@ export interface AttendanceRecord {
   overtime: string;
   status: AttendanceStatus;
   location: string;
+  checkInLatitude: number | null;
+  checkInLongitude: number | null;
+  checkOutLatitude: number | null;
+  checkOutLongitude: number | null;
+  /** Database id of the staff member, for the monthly report. */
+  staffRef: { kind: "employee" | "manager"; id: string } | null;
 }
 
 export interface ApiAttendanceRecord {
   id: string | number;
   employee?: {
+    id?: string | null;
     employeeNo?: string | null;
     designation?: string | null;
     department?: { name?: string | null } | null;

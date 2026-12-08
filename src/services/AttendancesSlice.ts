@@ -97,6 +97,15 @@ function mapApiAttendance(item: ApiAttendanceRecord): AttendanceRecord {
     overtime: item.overtime ?? "—",
     status: mapStatus(item.status),
     location,
+    checkInLatitude: item.checkInLatitude ?? null,
+    checkInLongitude: item.checkInLongitude ?? null,
+    checkOutLatitude: item.checkOutLatitude ?? null,
+    checkOutLongitude: item.checkOutLongitude ?? null,
+    staffRef: employee?.id
+      ? { kind: "employee", id: employee.id }
+      : manager?.id
+        ? { kind: "manager", id: manager.id }
+        : null,
   };
 }
 

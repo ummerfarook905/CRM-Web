@@ -28,7 +28,7 @@ const dateTimeLabel = (value: string) => {
 };
 const activeOrder = (work: MonitoredWorkOrder) => !["COMPLETED", "APPROVED", "CANCELLED"].includes(work.status.toUpperCase().replaceAll(" ", "_"));
 const activeAssignment = (assignment: MonitoredWorkOrder["assignments"][number]) =>
-  assignment.employeeId && !["COMPLETED", "CANCELLED", "REJECTED"].includes(assignment.status.toUpperCase().replaceAll(" ", "_"));
+  assignment.employeeId && ["ASSIGNED", "ACCEPTED", "IN_PROGRESS"].includes(assignment.status.toUpperCase().replaceAll(" ", "_"));
 
 type DecisionDraft = { transfer: WorkTransfer; decision: "APPROVED" | "REJECTED" };
 
@@ -41,6 +41,7 @@ export default function WorkTransfers() {
   const [page, setPage] = useState(1);
   const [decisionDraft, setDecisionDraft] = useState<DecisionDraft | null>(null);
   const [decisionNote, setDecisionNote] = useState("");
+  const [decisionTargetId, setDecisionTargetId] = useState("");
   const [reassignOpen, setReassignOpen] = useState(false);
   const [workOrderId, setWorkOrderId] = useState("");
   const [fromEmployeeId, setFromEmployeeId] = useState("");
@@ -92,23 +93,43 @@ export default function WorkTransfers() {
     dispatch(clearWorkTransferMessages());
     setDecisionDraft({ transfer, decision });
     setDecisionNote("");
+    setDecisionTargetId(decision === "APPROVED" ? transfer.proposedEmployeeId ?? "" : "");
+    if (decision === "APPROVED") {
+      dispatch(fetchTransferTargets(transfer.workOrderId));
+    }
+  };
+
+  const closeDecision = () => {
+    if (transferState.actionId) return;
+    setDecisionDraft(null);
+    setDecisionTargetId("");
+    dispatch(clearTransferTargets());
   };
 
   const submitDecision = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!decisionDraft || transferState.actionId) return;
     const { transfer, decision } = decisionDraft;
+    if (
+      decision === "APPROVED" &&
+      (!decisionTargetId ||
+        transferState.targetsWorkOrderId !== transfer.workOrderId ||
+        !transferState.targets.some((target) => target.id === decisionTargetId))
+    ) return;
     const confirmed = window.confirm(
-      `${decision === "APPROVED" ? "Accept" : "Reject"} the transfer for ${transfer.workOrderNumber}?`,
+      `${decision === "APPROVED" ? "Approve and reassign" : "Reject"} the transfer for ${transfer.workOrderNumber}?`,
     );
     if (!confirmed) return;
     const result = await dispatch(decideWorkTransfer({
       transferId: transfer.id,
       decision,
+      ...(decision === "APPROVED" ? { toEmployeeId: decisionTargetId } : {}),
       ...(decisionNote.trim() ? { note: decisionNote.trim() } : {}),
     }));
     if (decideWorkTransfer.fulfilled.match(result)) {
       setDecisionDraft(null);
+      setDecisionTargetId("");
+      dispatch(clearTransferTargets());
       void dispatch(fetchWorkTransfers({ status, page, limit: 20 }));
       void dispatch(fetchWorkOrders({ page: 1, limit: 100 }));
     }
@@ -134,7 +155,7 @@ export default function WorkTransfers() {
 
   const pageButtonClass = "inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 disabled:cursor-not-allowed disabled:opacity-40";
   const inputClass = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
-  const actingLabel = decisionDraft?.decision === "APPROVED" ? "Accept transfer" : "Reject transfer";
+  const actingLabel = decisionDraft?.decision === "APPROVED" ? "Approve and reassign" : "Reject transfer";
 
   return (
     <div className="space-y-6 text-slate-900">
@@ -190,7 +211,7 @@ export default function WorkTransfers() {
                     <td className="max-w-xs px-5 py-4"><p className="whitespace-pre-wrap text-slate-700">{transfer.reason || "—"}</p>{transfer.note && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-500">{transfer.note}</p>}</td>
                     <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-600">{dateTimeLabel(transfer.requestedAt)}</td>
                     <td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${transfer.status === "APPROVED" ? "bg-emerald-50 text-emerald-700" : transfer.status === "REJECTED" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>{statusLabel(transfer.status)}</span></td>
-                    <td className="px-5 py-4"><div className="flex justify-end gap-2">{transfer.status === "PENDING" && <><button type="button" disabled={Boolean(transferState.actionId)} onClick={() => openDecision(transfer, "APPROVED")} className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"><Check size={14} />Accept</button><button type="button" disabled={Boolean(transferState.actionId)} onClick={() => openDecision(transfer, "REJECTED")} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><X size={14} />Reject</button></>}</div></td>
+                    <td className="px-5 py-4"><div className="flex justify-end gap-2">{transfer.status === "PENDING" && <><button type="button" disabled={Boolean(transferState.actionId)} onClick={() => openDecision(transfer, "APPROVED")} className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"><Check size={14} />Approve &amp; reassign</button><button type="button" disabled={Boolean(transferState.actionId)} onClick={() => openDecision(transfer, "REJECTED")} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><X size={14} />Reject</button></>}</div></td>
                   </tr>
                 ))}
               </tbody>
@@ -205,10 +226,10 @@ export default function WorkTransfers() {
       </section>
 
       {decisionDraft && createPortal(
-        <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-slate-950/45 p-3 sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget && !transferState.actionId) setDecisionDraft(null); }}>
+        <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-slate-950/45 p-3 sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDecision(); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="transfer-decision-title" className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
-            <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Work transfer</p><h2 id="transfer-decision-title" className="mt-1 text-lg font-bold text-slate-900">{actingLabel}</h2><p className="mt-1 text-sm text-slate-500">{decisionDraft.transfer.workOrderNumber}: {decisionDraft.transfer.requestingTechnician} → {decisionDraft.transfer.proposedTechnician}</p></div><button type="button" aria-label="Close" disabled={Boolean(transferState.actionId)} onClick={() => setDecisionDraft(null)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-40"><X size={18} /></button></header>
-            <form onSubmit={(event) => void submitDecision(event)} className="min-h-0 space-y-4 overflow-y-auto p-5"><p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">{decisionDraft.decision === "APPROVED" ? "Confirming approval will move the assignment to the proposed technician." : "Confirming rejection will leave the current assignment unchanged."}</p><label className="block text-sm font-medium text-slate-700">Decision note <span className="font-normal text-slate-400">(optional)</span><textarea value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} maxLength={1000} rows={3} className={`${inputClass} mt-1.5 resize-y`} /></label>{transferState.actionError && <p role="alert" className="text-sm text-rose-700">{transferState.actionError}</p>}<div className="flex justify-end gap-2"><button type="button" disabled={Boolean(transferState.actionId)} onClick={() => setDecisionDraft(null)} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Cancel</button><button type="submit" disabled={Boolean(transferState.actionId)} className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${decisionDraft.decision === "APPROVED" ? "bg-emerald-700 hover:bg-emerald-800" : "bg-rose-700 hover:bg-rose-800"}`}>{transferState.actionId ? "Saving…" : `Confirm ${decisionDraft.decision === "APPROVED" ? "accept" : "reject"}`}</button></div></form>
+            <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Work transfer</p><h2 id="transfer-decision-title" className="mt-1 text-lg font-bold text-slate-900">{actingLabel}</h2><p className="mt-1 text-sm text-slate-500">{decisionDraft.transfer.workOrderNumber}: {decisionDraft.transfer.requestingTechnician} → {decisionDraft.transfer.proposedTechnician}</p></div><button type="button" aria-label="Close" disabled={Boolean(transferState.actionId)} onClick={closeDecision} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-40"><X size={18} /></button></header>
+            <form onSubmit={(event) => void submitDecision(event)} className="min-h-0 space-y-4 overflow-y-auto p-5"><p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">{decisionDraft.decision === "APPROVED" ? "Choose an available technician to receive this assignment. Approval will move the work to that technician." : "Confirming rejection will leave the current assignment unchanged."}</p>{decisionDraft.decision === "APPROVED" && <><label className="block text-sm font-medium text-slate-700">Available replacement technician<select required value={decisionTargetId} onChange={(event) => setDecisionTargetId(event.target.value)} disabled={transferState.targetsLoading || transferState.targetsWorkOrderId !== decisionDraft.transfer.workOrderId || Boolean(transferState.targetsError) || Boolean(transferState.actionId)} className={`${inputClass} mt-1.5`}><option value="">{transferState.targetsLoading || transferState.targetsWorkOrderId !== decisionDraft.transfer.workOrderId ? "Loading available technicians…" : transferState.targetsError ? "Availability unavailable" : "Select replacement technician"}</option>{transferState.targets.map((target) => <option key={target.id} value={target.id}>{target.name}{target.employeeNo ? ` · ${target.employeeNo}` : ""}</option>)}</select></label>{transferState.targetsError && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{transferState.targetsError}</p>}{!transferState.targetsLoading && !transferState.targetsError && transferState.targetsWorkOrderId === decisionDraft.transfer.workOrderId && transferState.targets.length === 0 && <p className="text-xs text-slate-500">No eligible replacement technicians are currently available.</p>}</>}<label className="block text-sm font-medium text-slate-700">Decision note <span className="font-normal text-slate-400">(optional)</span><textarea value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} maxLength={1000} rows={3} className={`${inputClass} mt-1.5 resize-y`} /></label>{transferState.actionError && <p role="alert" className="text-sm text-rose-700">{transferState.actionError}</p>}<div className="flex justify-end gap-2"><button type="button" disabled={Boolean(transferState.actionId)} onClick={closeDecision} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Cancel</button><button type="submit" disabled={Boolean(transferState.actionId) || (decisionDraft.decision === "APPROVED" && (transferState.targetsLoading || transferState.targetsWorkOrderId !== decisionDraft.transfer.workOrderId || !transferState.targets.some((target) => target.id === decisionTargetId)))} className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${decisionDraft.decision === "APPROVED" ? "bg-emerald-700 hover:bg-emerald-800" : "bg-rose-700 hover:bg-rose-800"}`}>{transferState.actionId ? "Saving…" : `Confirm ${decisionDraft.decision === "APPROVED" ? "reassignment" : "rejection"}`}</button></div></form>
           </section>
         </div>, document.body
       )}
@@ -224,7 +245,7 @@ export default function WorkTransfers() {
               {selectedWorkOrder && <>
                 <label className="block text-sm font-medium text-slate-700">Currently assigned technician<select required value={fromEmployeeId} onChange={(event) => { setFromEmployeeId(event.target.value); setToEmployeeId(""); }} disabled={transferState.reassigning} className={`${inputClass} mt-1.5`}><option value="">Select current technician</option>{activeAssignments.map((assignment) => <option key={assignment.employeeId} value={assignment.employeeId}>{assignment.employeeName}</option>)}</select></label>
                 <label className="block text-sm font-medium text-slate-700">Replacement technician<select required value={toEmployeeId} onChange={(event) => setToEmployeeId(event.target.value)} disabled={transferState.targetsLoading || transferState.targetsWorkOrderId !== workOrderId || Boolean(transferState.targetsError) || transferState.reassigning} className={`${inputClass} mt-1.5`}><option value="">{transferState.targetsLoading || transferState.targetsWorkOrderId !== workOrderId ? "Loading eligible technicians…" : transferState.targetsError ? "Availability unavailable" : "Select replacement technician"}</option>{eligibleTargets.map((target) => <option key={target.id} value={target.id}>{target.name}{target.employeeNo ? ` · ${target.employeeNo}` : ""}</option>)}</select></label>
-                {transferState.targetsError && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{transferState.targetsError} Admin/manager reassignment requires an authorized endpoint that returns active, eligible, available technicians from the same company for this work order.</p>}
+                {transferState.targetsError && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{transferState.targetsError}</p>}
                 {!transferState.targetsLoading && !transferState.targetsError && transferState.targetsWorkOrderId === workOrderId && eligibleTargets.length === 0 && <p className="text-xs text-slate-500">No eligible replacement technicians were returned for this work order.</p>}
               </>}
               <label className="block text-sm font-medium text-slate-700">Reason <span className="text-rose-600">(at least 5 characters)</span><textarea required minLength={5} maxLength={1000} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} className={`${inputClass} mt-1.5 resize-y`} /></label>

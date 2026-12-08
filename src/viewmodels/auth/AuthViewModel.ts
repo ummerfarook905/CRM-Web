@@ -3,6 +3,7 @@ import { store } from "../../app/Store";
 import AuthService from "../../services/AuthService";
 import { getAuthTokens } from "../../api/axios";
 import { logout } from "../../store/auth/AuthSlice";
+import { disableWebPush } from "../../utils/webPush";
 
 import type { Role, User } from "../../models/auth/User";
 
@@ -27,6 +28,8 @@ class AuthViewModel {
   logout(): void {
     const { accessToken: token } = getAuthTokens();
 
+    // Stop desktop pushes for this browser before the session is cleared.
+    void disableWebPush(token);
     store.dispatch(logout());
 
     // Best-effort server-side logout; the local session is
