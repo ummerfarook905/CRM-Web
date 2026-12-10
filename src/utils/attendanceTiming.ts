@@ -59,17 +59,19 @@ export function mapsUrl(latitude: number, longitude: number): string {
 }
 
 /** Current browser position; rejects with a user-facing message. */
-export function currentPosition(): Promise<{ latitude: number; longitude: number }> {
+export function currentPosition(
+  action: "check in" | "check out" = "check out",
+): Promise<{ latitude: number; longitude: number }> {
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) {
-      reject(new Error("This browser cannot share your location, which is required to check out."));
+      reject(new Error(`This browser cannot share your location, which is required to ${action}.`));
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
       (error) => reject(new Error(
         error.code === error.PERMISSION_DENIED
-          ? "Location permission was denied. Allow location access for this site to check out."
+          ? `Location permission was denied. Allow location access for this site to ${action}.`
           : "Could not get your location. Check your connection and try again.",
       )),
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },

@@ -276,10 +276,17 @@ export default function TopNav({
     }
     setAttendanceActionLoading(true);
     setAttendanceActionError("");
+    // Location is required at check-in, the same as at check-out.
+    let position: { latitude: number; longitude: number };
     try {
-      // Location is optional at check-in but recorded when the browser allows it.
-      const position = await currentPosition().catch(() => null);
-      const response = await api.post("/attendance/check-in", position ?? {});
+      position = await currentPosition("check in");
+    } catch (error) {
+      setAttendanceActionError(error instanceof Error ? error.message : "Your location is required to check in.");
+      setAttendanceActionLoading(false);
+      return;
+    }
+    try {
+      const response = await api.post("/attendance/check-in", position);
       const data = response.data?.data ?? response.data;
       setCheckInTime(attendanceTimeLabel(data?.checkInTime ?? data?.checkIn));
       setCheckOutTime(null);
@@ -299,7 +306,7 @@ export default function TopNav({
     setAttendanceActionError("");
     let position: { latitude: number; longitude: number };
     try {
-      position = await currentPosition();
+      position = await currentPosition("check out");
     } catch (error) {
       setAttendanceActionError(error instanceof Error ? error.message : "Your location is required to check out.");
       setAttendanceActionLoading(false);
@@ -633,7 +640,7 @@ export default function TopNav({
                             : checkInTime
                             ? "Already checked in"
                             : checkInOpen
-                            ? "Start your shift"
+                            ? "Start your shift · shares your location"
                             : nextOpening
                             ? `Opens at ${nextOpening}`
                             : `Closed · open ${CHECK_IN_WINDOWS_TEXT}`}

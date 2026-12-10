@@ -451,9 +451,9 @@ export default function Attendance() {
                     Locations
                   </p>
                   <div className="mt-1 flex flex-wrap gap-2">
-                    <MapButton label="Check-in" latitude={record.checkInLatitude} longitude={record.checkInLongitude} />
+                    <MapButton label="Check-in" latitude={record.checkInLatitude} longitude={record.checkInLongitude} showCoordinates />
                     {record.checkOut !== "—" && (
-                      <MapButton label="Check-out" latitude={record.checkOutLatitude} longitude={record.checkOutLongitude} />
+                      <MapButton label="Check-out" latitude={record.checkOutLatitude} longitude={record.checkOutLongitude} showCoordinates />
                     )}
                   </div>
                 </div>
@@ -606,9 +606,9 @@ export default function Attendance() {
 
                     <td className="px-4 py-4">
                       <div className="flex flex-col gap-1.5">
-                        <MapButton label="Check-in" latitude={record.checkInLatitude} longitude={record.checkInLongitude} />
+                        <MapButton label="Check-in" latitude={record.checkInLatitude} longitude={record.checkInLongitude} showCoordinates />
                         {record.checkOut !== "—" && (
-                          <MapButton label="Check-out" latitude={record.checkOutLatitude} longitude={record.checkOutLongitude} />
+                          <MapButton label="Check-out" latitude={record.checkOutLatitude} longitude={record.checkOutLongitude} showCoordinates />
                         )}
                       </div>
                     </td>

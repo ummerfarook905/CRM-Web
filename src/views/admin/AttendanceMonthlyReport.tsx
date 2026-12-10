@@ -82,11 +82,26 @@ function rowsFrom(body: unknown): Record<string, any>[] {
   return [];
 }
 
-export function MapButton({ latitude, longitude, label }: { latitude: number | null; longitude: number | null; label: string }) {
+export function MapButton({
+  latitude,
+  longitude,
+  label,
+  showCoordinates = false,
+}: {
+  latitude: number | null;
+  longitude: number | null;
+  label: string;
+  /** Also print the latitude/longitude under the button. */
+  showCoordinates?: boolean;
+}) {
   if (latitude == null || longitude == null) {
-    return <span className="text-xs text-slate-400">No location</span>;
+    return (
+      <span className="text-xs text-slate-400">
+        {showCoordinates ? `${label}: no location` : "No location"}
+      </span>
+    );
   }
-  return (
+  const button = (
     <a
       href={mapsUrl(latitude, longitude)}
       target="_blank"
@@ -98,6 +113,15 @@ export function MapButton({ latitude, longitude, label }: { latitude: number | n
       {label}
       <ExternalLink size={11} />
     </a>
+  );
+  if (!showCoordinates) return button;
+  return (
+    <div className="flex flex-col items-start gap-0.5">
+      {button}
+      <span className="select-all whitespace-nowrap font-mono text-[11px] text-slate-500">
+        {latitude.toFixed(6)}, {longitude.toFixed(6)}
+      </span>
+    </div>
   );
 }
 
