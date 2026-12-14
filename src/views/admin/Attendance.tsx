@@ -17,6 +17,7 @@ import {
   CalendarRange,
 } from "lucide-react";
 import AttendanceMonthlyReport, { MapButton, type ReportStaff } from "./AttendanceMonthlyReport";
+import { checkOutLabel } from "../../utils/attendanceTiming";
 import { useAttendanceViewModel } from "../../viewmodels/admin/UseAttendanceViewModel";
 import type { AttendanceRecord, AttendanceStatus } from "../../models/admin/Attendance";
 import { api } from "../../api/axios";
@@ -453,7 +454,7 @@ export default function Attendance() {
                   <div className="mt-1 flex flex-wrap gap-2">
                     <MapButton label="Check-in" latitude={record.checkInLatitude} longitude={record.checkInLongitude} showCoordinates />
                     {record.checkOut !== "—" && (
-                      <MapButton label="Check-out" latitude={record.checkOutLatitude} longitude={record.checkOutLongitude} showCoordinates />
+                      <MapButton label={checkOutLabel(record.autoCheckedOut, record.checkOutLocationAt)} latitude={record.checkOutLatitude} longitude={record.checkOutLongitude} showCoordinates emptyText={record.autoCheckedOut ? "Check-out: auto, no location known" : undefined} />
                     )}
                   </div>
                 </div>
@@ -608,7 +609,7 @@ export default function Attendance() {
                       <div className="flex flex-col gap-1.5">
                         <MapButton label="Check-in" latitude={record.checkInLatitude} longitude={record.checkInLongitude} showCoordinates />
                         {record.checkOut !== "—" && (
-                          <MapButton label="Check-out" latitude={record.checkOutLatitude} longitude={record.checkOutLongitude} showCoordinates />
+                          <MapButton label={checkOutLabel(record.autoCheckedOut, record.checkOutLocationAt)} latitude={record.checkOutLatitude} longitude={record.checkOutLongitude} showCoordinates emptyText={record.autoCheckedOut ? "Check-out: auto, no location known" : undefined} />
                         )}
                       </div>
                     </td>
@@ -803,10 +804,10 @@ export default function Attendance() {
                 />
 
                 <LocationItem
-                  label="Check-out Location"
+                  label={selectedRecord.autoCheckedOut ? "Check-out Location (last known — checked out automatically)" : "Check-out Location"}
                   latitude={selectedRecord.checkOutLatitude}
                   longitude={selectedRecord.checkOutLongitude}
-                  emptyText={selectedRecord.checkOut === "—" ? "Not checked out yet" : "Auto check-out at 5:30 PM"}
+                  emptyText={selectedRecord.checkOut === "—" ? "Not checked out yet" : selectedRecord.autoCheckedOut ? "Checked out automatically — no location was known for this day" : "No location was sent with this check-out"}
                 />
               </div>
 

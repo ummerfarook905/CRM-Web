@@ -24,6 +24,10 @@ export interface AttendanceRecord {
   checkInLongitude: number | null;
   checkOutLatitude: number | null;
   checkOutLongitude: number | null;
+  /** Closed automatically by the server (the staff member did not check out). */
+  autoCheckedOut: boolean;
+  /** For automatic check-outs: when the last known location was captured. */
+  checkOutLocationAt: string | null;
   /** Database id of the staff member, for the monthly report. */
   staffRef: { kind: "employee" | "manager"; id: string } | null;
 }
@@ -58,6 +62,8 @@ export interface ApiAttendanceRecord {
   checkInLongitude?: number | null;
   checkOutLatitude?: number | null;
   checkOutLongitude?: number | null;
+  checkOutLocationSource?: string | null;
+  checkOutLocationAt?: string | null;
   workingMinutes?: number | null;
   workingHours?: string | null;
   overtime?: string | null;

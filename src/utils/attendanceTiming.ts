@@ -78,3 +78,11 @@ export function currentPosition(
     );
   });
 }
+
+/** "Check-out", or "Check-out (last known 4:52 PM)" for automatic check-outs. */
+export function checkOutLabel(autoCheckedOut: boolean, locationAt: string | null | undefined): string {
+  if (!autoCheckedOut) return "Check-out";
+  if (!locationAt) return "Check-out (last known)";
+  const time = new Date(locationAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  return `Check-out (last known ${time})`;
+}

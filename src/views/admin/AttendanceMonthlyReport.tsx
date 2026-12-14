@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarRange, ExternalLink, Loader2, MapPin, X } from "lucide-react";
 import { api } from "../../api/axios";
-import { formatMinutes, mapsUrl, REQUIRED_DAILY_MINUTES } from "../../utils/attendanceTiming";
+import { checkOutLabel, formatMinutes, mapsUrl, REQUIRED_DAILY_MINUTES } from "../../utils/attendanceTiming";
 
 /** A staff member the report can be opened for. */
 export interface ReportStaff {
@@ -30,6 +30,7 @@ interface ReportDay {
   checkOutLatitude: number | null;
   checkOutLongitude: number | null;
   autoCheckedOut: boolean;
+  checkOutLocationAt: string | null;
   inProgress: boolean;
   regularMinutes: number;
   approvedOvertimeMinutes: number;
@@ -87,17 +88,20 @@ export function MapButton({
   longitude,
   label,
   showCoordinates = false,
+  emptyText,
 }: {
   latitude: number | null;
   longitude: number | null;
   label: string;
   /** Also print the latitude/longitude under the button. */
   showCoordinates?: boolean;
+  /** Shown instead of "no location", e.g. for the automatic 5:30 PM check-out. */
+  emptyText?: string;
 }) {
   if (latitude == null || longitude == null) {
     return (
       <span className="text-xs text-slate-400">
-        {showCoordinates ? `${label}: no location` : "No location"}
+        {emptyText ?? (showCoordinates ? `${label}: no location` : "No location")}
       </span>
     );
   }
@@ -282,8 +286,13 @@ export default function AttendanceMonthlyReport({
                         <td className="px-3 py-3">
                           <div className="flex flex-col gap-1.5">
                             <MapButton label="Check-in" latitude={day.checkInLatitude} longitude={day.checkInLongitude} />
-                            {day.checkOutTime && !day.autoCheckedOut && (
-                              <MapButton label="Check-out" latitude={day.checkOutLatitude} longitude={day.checkOutLongitude} />
+                            {day.checkOutTime && (
+                              <MapButton
+                                label={checkOutLabel(day.autoCheckedOut, day.checkOutLocationAt)}
+                                latitude={day.checkOutLatitude}
+                                longitude={day.checkOutLongitude}
+                                emptyText={day.autoCheckedOut ? "Check-out: auto, no location known" : undefined}
+                              />
                             )}
                           </div>
                         </td>

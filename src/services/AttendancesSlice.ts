@@ -6,6 +6,7 @@ import type {
   AttendanceStatus,
 } from "../models/admin/Attendance";
 import { api } from "../api/axios";
+import { minutesOfDayIst, WORKDAY_END_MINUTES } from "../utils/attendanceTiming";
 
 const initialState: AttendanceState = {
   items: [],
@@ -70,6 +71,20 @@ function mapStatus(value: unknown): AttendanceStatus {
   }
 }
 
+/**
+ * Automatic check-outs are marked LAST_KNOWN by the server; older ones are
+ * stored at exactly 17:30:00 IST with no location.
+ */
+function isAutoCheckOut(item: ApiAttendanceRecord): boolean {
+  if (item.checkOutLocationSource === "LAST_KNOWN") return true;
+  if (item.checkOutLocationSource === "DEVICE") return false;
+  const checkOutTime = item.checkOutTime;
+  if (!checkOutTime || item.checkOutLatitude != null) return false;
+  const time = new Date(checkOutTime);
+  if (Number.isNaN(time.getTime())) return false;
+  return minutesOfDayIst(time) === WORKDAY_END_MINUTES && time.getUTCSeconds() === 0;
+}
+
 function mapApiAttendance(item: ApiAttendanceRecord): AttendanceRecord {
   const employee = item.employee;
   const manager = item.manager;
@@ -101,6 +116,8 @@ function mapApiAttendance(item: ApiAttendanceRecord): AttendanceRecord {
     checkInLongitude: item.checkInLongitude ?? null,
     checkOutLatitude: item.checkOutLatitude ?? null,
     checkOutLongitude: item.checkOutLongitude ?? null,
+    autoCheckedOut: isAutoCheckOut(item),
+    checkOutLocationAt: item.checkOutLocationAt ?? null,
     staffRef: employee?.id
       ? { kind: "employee", id: employee.id }
       : manager?.id
