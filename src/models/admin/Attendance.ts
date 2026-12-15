@@ -17,7 +17,11 @@ export interface AttendanceRecord {
   checkIn: string;
   checkOut: string;
   workingHours: string;
+  /** Overtime left after making up the 8 h 30 min day. */
   overtime: string;
+  /** Approved overtime that made up the 8 h 30 min day, or null. */
+  overtimeMakesUp: string | null;
+  pendingOvertime: string | null;
   status: AttendanceStatus;
   location: string;
   checkInLatitude: number | null;
@@ -67,6 +71,10 @@ export interface ApiAttendanceRecord {
   workingMinutes?: number | null;
   workingHours?: string | null;
   overtime?: string | null;
+  approvedOvertimeMinutes?: number | null;
+  pendingOvertimeMinutes?: number | null;
+  overtimeUsedForShortfall?: number | null;
+  netOvertimeMinutes?: number | null;
   status?: string | null;
   location?: string | null;
 }

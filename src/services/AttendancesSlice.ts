@@ -6,7 +6,7 @@ import type {
   AttendanceStatus,
 } from "../models/admin/Attendance";
 import { api } from "../api/axios";
-import { minutesOfDayIst, WORKDAY_END_MINUTES } from "../utils/attendanceTiming";
+import { formatMinutes, minutesOfDayIst, WORKDAY_END_MINUTES } from "../utils/attendanceTiming";
 
 const initialState: AttendanceState = {
   items: [],
@@ -109,7 +109,11 @@ function mapApiAttendance(item: ApiAttendanceRecord): AttendanceRecord {
     workingHours: item.workingMinutes != null
       ? duration(item.workingMinutes)
       : item.workingHours ?? "—",
-    overtime: item.overtime ?? "—",
+    overtime: item.approvedOvertimeMinutes
+      ? formatMinutes(item.netOvertimeMinutes)
+      : item.overtime ?? "—",
+    overtimeMakesUp: item.overtimeUsedForShortfall ? formatMinutes(item.overtimeUsedForShortfall) : null,
+    pendingOvertime: item.pendingOvertimeMinutes ? formatMinutes(item.pendingOvertimeMinutes) : null,
     status: mapStatus(item.status),
     location,
     checkInLatitude: item.checkInLatitude ?? null,

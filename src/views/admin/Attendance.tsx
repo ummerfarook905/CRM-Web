@@ -483,6 +483,8 @@ export default function Attendance() {
                   </p>
                   <p className="mt-1 text-sm text-slate-600">
                     {record.overtime}
+                    {record.overtimeMakesUp && <span className="mt-0.5 block text-[11px] text-amber-700">+{record.overtimeMakesUp} covers short hours</span>}
+                    {record.pendingOvertime && <span className="mt-0.5 block text-[11px] text-sky-700">{record.pendingOvertime} awaiting approval</span>}
                   </p>
                 </div>
               </div>
@@ -622,6 +624,8 @@ export default function Attendance() {
 
                     <td className="whitespace-nowrap px-4 py-4 text-sm text-slate-600">
                       {record.overtime}
+                      {record.overtimeMakesUp && <span className="mt-0.5 block text-[11px] text-amber-700">+{record.overtimeMakesUp} covers short hours</span>}
+                      {record.pendingOvertime && <span className="mt-0.5 block text-[11px] text-sky-700">{record.pendingOvertime} awaiting approval</span>}
                     </td>
 
                     <td className="px-4 py-4">
@@ -794,7 +798,11 @@ export default function Attendance() {
                 <DetailItem
                   icon={Timer}
                   label="Overtime"
-                  value={selectedRecord.overtime}
+                  value={[
+                    selectedRecord.overtime,
+                    selectedRecord.overtimeMakesUp && `${selectedRecord.overtimeMakesUp} covers short hours`,
+                    selectedRecord.pendingOvertime && `${selectedRecord.pendingOvertime} awaiting approval`,
+                  ].filter(Boolean).join(" · ")}
                 />
 
                 <LocationItem
