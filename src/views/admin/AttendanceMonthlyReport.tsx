@@ -16,6 +16,7 @@ interface ReportOvertime {
   startTime: string;
   endTime: string;
   durationMinutes: number;
+  workedMinutes?: number | null;
   status: "PENDING" | "APPROVED" | "REJECTED";
   reason?: string | null;
 }
@@ -95,7 +96,7 @@ export function MapButton({
   label: string;
   /** Also print the latitude/longitude under the button. */
   showCoordinates?: boolean;
-  /** Shown instead of "no location", e.g. for the automatic 5:30 PM check-out. */
+  /** Shown instead of "no location", e.g. for an automatic check-out. */
   emptyText?: string;
 }) {
   if (latitude == null || longitude == null) {
@@ -281,7 +282,7 @@ export default function AttendanceMonthlyReport({
                         <td className="whitespace-nowrap px-3 py-3 text-slate-600">{timeLabel(day.checkInTime)}</td>
                         <td className="whitespace-nowrap px-3 py-3 text-slate-600">
                           {day.inProgress ? <span className="text-emerald-700">Working</span> : timeLabel(day.checkOutTime)}
-                          {day.autoCheckedOut && <span className="mt-0.5 block text-[11px] text-slate-400">auto 5:30 PM</span>}
+                          {day.autoCheckedOut && <span className="mt-0.5 block text-[11px] text-slate-400">automatic</span>}
                         </td>
                         <td className="px-3 py-3">
                           <div className="flex flex-col gap-1.5">
@@ -306,7 +307,7 @@ export default function AttendanceMonthlyReport({
                         <td className="px-3 py-3 text-xs text-slate-600">
                           {day.overtimes.length === 0 ? "—" : day.overtimes.map((overtime) => (
                             <span key={overtime.id} className="block whitespace-nowrap">
-                              {overtime.startTime.slice(0, 5)}–{overtime.endTime.slice(0, 5)} · {formatMinutes(overtime.durationMinutes)}{" "}
+                              {overtime.startTime.slice(0, 5)}–{overtime.endTime.slice(0, 5)} · {formatMinutes(overtime.durationMinutes)}{overtime.workedMinutes != null && overtime.workedMinutes !== overtime.durationMinutes ? ` (worked ${formatMinutes(overtime.workedMinutes)})` : ""}{" "}
                               <span className={
                                 overtime.status === "APPROVED" ? "font-semibold text-emerald-700"
                                   : overtime.status === "REJECTED" ? "text-rose-600" : "text-sky-700"
