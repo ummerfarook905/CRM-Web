@@ -85,6 +85,7 @@ export function SubcategorySelect({
   );
 }
 
+/** parentId: null for a main category, "" while a subcategory's category is unchosen. */
 type Editor = { category: Category | null; parentId: string | null; name: string };
 
 export default function ServiceCategoriesPanel({
@@ -115,7 +116,8 @@ export default function ServiceCategoriesPanel({
     event.preventDefault();
     if (!editor || saving) return;
     const name = editor.name.trim();
-    const label = editor.parentId ? "Subcategory" : "Category";
+    const label = editor.parentId !== null ? "Subcategory" : "Category";
+    if (editor.parentId === "") return setError("Select a category.");
     if (!name) return setError(`Enter a ${label.toLowerCase()} name.`);
 
     const duplicate = categories.some(
@@ -191,13 +193,24 @@ export default function ServiceCategoriesPanel({
             Add a category, then its subcategories. Services go inside a subcategory.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => openEditor({ category: null, parentId: null, name: "" })}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
-        >
-          <Plus size={16} /> Add Category
-        </button>
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => openEditor({ category: null, parentId: null, name: "" })}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
+          >
+            <Plus size={16} /> Add Category
+          </button>
+          <button
+            type="button"
+            disabled={mains.length === 0}
+            title={mains.length === 0 ? "Add a category first" : undefined}
+            onClick={() => openEditor({ category: null, parentId: mains.length === 1 ? mains[0].id : "", name: "" })}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-800 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus size={16} /> Add Subcategory
+          </button>
+        </div>
       </div>
 
       <div className="mt-5 grid items-start gap-4 lg:grid-cols-2">
@@ -252,18 +265,18 @@ export default function ServiceCategoriesPanel({
         })}
         {mains.length === 0 && (
           <p className="col-span-full py-8 text-center text-sm text-slate-500">
-            No categories yet. Add the first one to start building the catalogue.
+            No categories yet. Add a category first, then you can add subcategories inside it.
           </p>
         )}
       </div>
 
       {editor && (
         <EditorDialog
-          title={`${editor.category ? "Edit" : "Add"} ${editor.parentId ? "Subcategory" : "Category"}`}
+          title={`${editor.category ? "Edit" : "Add"} ${editor.parentId !== null ? "Subcategory" : "Category"}`}
           onClose={() => setEditor(null)}
         >
           <form onSubmit={(event) => void save(event)} className="space-y-4">
-            {editor.parentId && (
+            {editor.parentId !== null && (
               <label className="block">
                 <span className={labelStyle}>Category *</span>
                 <select
@@ -272,19 +285,20 @@ export default function ServiceCategoriesPanel({
                   onChange={(event) => setEditor({ ...editor, parentId: event.target.value })}
                   className={inputStyle}
                 >
+                  <option value="">Select category</option>
                   {mains.map((main) => <option key={main.id} value={main.id}>{main.name}</option>)}
                 </select>
               </label>
             )}
             <label className="block">
-              <span className={labelStyle}>{editor.parentId ? "Subcategory" : "Category"} Name *</span>
+              <span className={labelStyle}>{editor.parentId !== null ? "Subcategory" : "Category"} Name *</span>
               <input
                 autoFocus
                 required
                 maxLength={150}
                 value={editor.name}
                 onChange={(event) => setEditor({ ...editor, name: event.target.value })}
-                placeholder={editor.parentId ? "e.g. RO Service" : "e.g. Water Treatment"}
+                placeholder={editor.parentId !== null ? "e.g. RO Service" : "e.g. Water Treatment"}
                 className={inputStyle}
               />
             </label>
