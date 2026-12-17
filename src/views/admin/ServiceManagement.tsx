@@ -10,9 +10,7 @@ import {
   MapPin,
   Plus,
   Search,
-  Settings2,
   Wrench,
-  Trash2,
   X,
 } from "lucide-react";
 import { useEffect } from "react";
@@ -21,6 +19,7 @@ import { createPortal } from "react-dom";
 
 import {useServiceManagementViewModel} from "../../viewmodels/admin/UseServiceManagementViewModel";
 
+import ServiceCategoriesPanel, { SubcategorySelect } from "../shared/ServiceCategories";
 import type { Service } from "../../models/admin/Service";
 
 import type { Booking } from "../../services/BookingsSlice";
@@ -388,89 +387,12 @@ export default function ServiceManagement() {
         {/* Categories */}
         {vm.activeTab === "categories" && (
           <div id="service-tab-categories" role="tabpanel" aria-labelledby="service-tab-btn-categories" key={vm.activeTab} className="book-page-open p-4 sm:p-5">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="font-bold text-slate-900">Service Categories</h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  Organize services by category.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={vm.openAddCategory}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
-              >
-                <Plus size={16} />
-                Add Category
-              </button>
-            </div>
-
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {vm.categories.map((category) => {
-                const count = vm.services.filter(
-                  (service) =>
-                    String(service.categoryId) === String(category.id),
-                ).length;
-
-                return (
-                  <div
-                    key={category.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-                        <Settings2 size={17} />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="break-words text-sm font-semibold text-slate-800">
-                          {category.name}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-500">
-                          {count} {count === 1 ? "service" : "services"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-xs font-bold text-slate-400">
-                        {count}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => vm.openEditCategory(category)}
-                        title="Edit category"
-                        aria-label={`Edit category ${category.name}`}
-                        className="rounded-lg p-2 text-emerald-700 transition hover:bg-emerald-50"
-                      >
-                        <Edit size={16} />
-                      </button>
-
-                      {canDelete && <button
-                        type="button"
-                        onClick={() => void vm.handleDeleteCategory(category.id)}
-                        disabled={count > 0}
-                        title={
-                          count > 0
-                            ? "Cannot delete a category that has services"
-                            : "Delete category"
-                        }
-                        className="rounded-lg p-2 text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
-                        aria-label={`Delete category ${category.name}`}
-                      >
-                        <Trash2 size={16} />
-                      </button>}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {vm.categories.length === 0 && (
-                <p className="col-span-full py-8 text-center text-sm text-slate-500">
-                  No categories available.
-                </p>
-              )}
-            </div>
+            <ServiceCategoriesPanel
+              categories={vm.categories}
+              services={vm.services}
+              canDelete={canDelete}
+              onNotice={vm.setNotice}
+            />
           </div>
         )}
       </section>
@@ -496,29 +418,14 @@ export default function ServiceManagement() {
                 placeholder="Enter service name"
               />
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Category *
-                </label>
-                <select
-                  required
-                  value={vm.serviceForm.category}
-                  onChange={(event) =>
-                    vm.setServiceForm((current) => ({
-                      ...current,
-                      category: event.target.value,
-                    }))
-                  }
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-600"
-                >
-                  <option value="">Select category</option>
-                  {vm.categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SubcategorySelect
+                key={vm.editingService?.id ?? "new"}
+                categories={vm.categories}
+                value={vm.serviceForm.category}
+                onChange={(category) =>
+                  vm.setServiceForm((current) => ({ ...current, category }))
+                }
+              />
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
@@ -689,52 +596,6 @@ export default function ServiceManagement() {
         </Modal>
       )}
       
-      {/* Add / Edit Category modal */}
-      {vm.categoryModal && (
-        <Modal
-          title={
-            vm.editingCategory
-              ? "Edit Service Category"
-              : "Add Service Category"
-          }
-          onClose={() => {
-            vm.setCategoryModal(false);
-            vm.setCategoryName("");
-          }}
-        >
-          <form onSubmit={vm.addCategory} className="space-y-4">
-            <Field
-              label="Category Name"
-              required
-              value={vm.categoryName}
-              onChange={vm.setCategoryName}
-              placeholder="Enter category name"
-            />
-
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  vm.setCategoryModal(false);
-                  vm.setCategoryName("");
-                }}
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900"
-              >
-                {vm.editingCategory ? "Save Changes" : "Add Category"}
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
-
-
       {/* Schedule modal */}
       {vm.scheduleBooking && (
         <Modal

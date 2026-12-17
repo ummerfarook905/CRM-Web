@@ -27,15 +27,7 @@ import { fetchWorkOrders } from "../../services/WorkMonitoringSlice";
 
 import type { Booking } from "../../services/BookingsSlice";
 
-import type { Category } from "../../services/CategoriesSlice";
-
-import {
-  fetchCategories,
-  createCategory,
-  deleteCategory,
-  updateCategory,
-} from "../../services/CategoriesSlice";
-
+import { fetchCategories } from "../../services/CategoriesSlice";
 
 type ActiveTab = "bookings" | "services" | "categories";
 
@@ -77,7 +69,6 @@ export function useServiceManagementViewModel() {
   const [statusFilter, setStatusFilter] = useState("All");
 
   const [serviceModal, setServiceModal] = useState(false);
-  const [categoryModal, setCategoryModal] = useState(false);
 
   const [scheduleBooking, setScheduleBooking] =
     useState<Booking | null>(null);
@@ -94,9 +85,6 @@ export function useServiceManagementViewModel() {
   const [editingService, setEditingService] =
     useState<Service | null>(null);
   
-  const [categoryName, setCategoryName] = useState("");
-  const [editingCategory, setEditingCategory] =
-  useState<Category | null>(null);
   const [notice, setNotice] = useState("");
 
   const [serviceForm, setServiceForm] = useState(initialServiceForm);
@@ -220,10 +208,7 @@ export function useServiceManagementViewModel() {
   // Service form actions
   const openAddService = () => {
     setEditingService(null);
-    setServiceForm({
-      ...initialServiceForm,
-      category: categories[0]?.id ?? "",
-    });
+    setServiceForm(initialServiceForm);
     setServiceModal(true);
   };
 
@@ -259,7 +244,7 @@ export function useServiceManagementViewModel() {
     const duration = durationAmount * (serviceForm.durationUnit === "months" ? 30 : 1) * 24 * 60;
 
     if (!serviceForm.name.trim() || !serviceForm.category) {
-      setNotice("Please enter a service name and select a category.");
+      setNotice("Please enter a service name and select a category and subcategory.");
       return;
     }
 
@@ -337,112 +322,6 @@ export function useServiceManagementViewModel() {
     );
   }
 };
-
-  // Category actions
-  
-const openAddCategory = () => {
-  setEditingCategory(null);
-  setCategoryName("");
-  setCategoryModal(true);
-};
-
-const openEditCategory = (category: Category) => {
-  setEditingCategory(category);
-  setCategoryName(category.name);
-  setCategoryModal(true);
-};
-
-const addCategory = async (
-  event: React.FormEvent<HTMLFormElement>
-) => {
-  event.preventDefault();
-
-  const value = categoryName.trim();
-
-  if (!value) {
-    setNotice("Please enter a category name.");
-    return;
-  }
-
-  const duplicate = categories.some(
-    (category) =>
-      category.name.toLowerCase() === value.toLowerCase() &&
-      category.id !== editingCategory?.id
-  );
-
-  if (duplicate) {
-    setNotice("That category already exists.");
-    return;
-  }
-
-  try {
-    if (editingCategory) {
-      await dispatch(
-        updateCategory({
-          id: editingCategory.id,
-          name: value,
-        })
-      ).unwrap();
-
-      setNotice("Category updated successfully.");
-    } else {
-      await dispatch(createCategory(value)).unwrap();
-      setNotice("Category added successfully.");
-    }
-
-    setCategoryName("");
-    setEditingCategory(null);
-    setCategoryModal(false);
-  } catch (error) {
-    setNotice(
-      typeof error === "string"
-        ? error
-        : editingCategory
-          ? "Failed to update category."
-          : "Failed to create category."
-    );
-  }
-};
-
-
-  
-  const handleDeleteCategory = async (id: string) => {
-    const category = categories.find((item) => item.id === id);
-
-    if (!category) {
-      setNotice("Category not found.");
-      return;
-    }
-
-    const servicesUsingCategory = services.filter(
-      (service) => String(service.categoryId) === String(id)
-    );
-
-    if (servicesUsingCategory.length > 0) {
-      setNotice(
-        `Cannot delete "${category.name}" because ${servicesUsingCategory.length} service(s) use this category.`
-      );
-      return;
-    }
-
-    const confirmed = window.confirm(
-      `Are you sure you want to delete the category "${category.name}"?`
-    );
-
-    if (!confirmed) return;
-
-    try {
-      await dispatch(deleteCategory(id)).unwrap();
-      setNotice("Category deleted successfully.");
-    } catch (error) {
-      setNotice(
-        typeof error === "string"
-          ? error
-          : "Failed to delete category."
-      );
-    }
-  };
-
 
   // Scheduling actions
   const openSchedule = (booking: Booking) => {
@@ -558,8 +437,6 @@ const addCategory = async (
     serviceModal,
     setServiceModal,
     closeServiceModal,
-    categoryModal,
-    setCategoryModal,
     scheduleBooking,
     setScheduleBooking,
     selectedBooking,
@@ -568,11 +445,6 @@ const addCategory = async (
     managersLoading,
     managersError,
     editingService,
-    categoryName,
-    setCategoryName,
-    editingCategory,
-    openAddCategory,
-    openEditCategory,
     serviceForm,
     setServiceForm,
     scheduleForm,
@@ -584,8 +456,6 @@ const addCategory = async (
     openEditService,
     handleDeleteService,
     saveService,
-    addCategory,
-    handleDeleteCategory,
     openSchedule,
     saveSchedule,
     approveBooking,

@@ -126,6 +126,11 @@ const mapApiService = (service: ApiService): Service => {
     category && typeof category === "object"
       ? (category as Record<string, unknown>).name
       : category;
+  const parentName = displayText(
+    category && typeof category === "object"
+      ? (category as Record<string, unknown>).parent
+      : undefined
+  );
   const relatedCategoryId =
     category && typeof category === "object"
       ? (category as Record<string, unknown>).id
@@ -134,7 +139,7 @@ const mapApiService = (service: ApiService): Service => {
   return {
     id: service.id,
     name: displayText(service.name),
-    category: displayText(categoryName),
+    category: [parentName, displayText(categoryName)].filter(Boolean).join(" › "),
     categoryId: displayText(service.categoryId ?? relatedCategoryId),
     description: displayText(service.description),
     duration: durationLabel(service.estimatedDuration),
@@ -154,14 +159,24 @@ export const fetchServices = createAsyncThunk<
   { rejectValue: string }
 >("services/fetchAll", async (_, { rejectWithValue }) => {
   try {
-    const response = await api.get("/services");
-    const result = extractServices(response.data);
+    // The API returns at most 100 per page; pickers and counts need them all.
+    const limit = 100;
+    const items: Service[] = [];
+    for (let page = 1; ; page += 1) {
+      const response = await api.get("/services", {
+        params: { page, limit, sortBy: "name", sortOrder: "asc" },
+      });
+      const result = extractServices(response.data);
 
-    if (!result) {
-      return rejectWithValue("The services API did not return a list.");
+      if (!result) {
+        return rejectWithValue("The services API did not return a list.");
+      }
+
+      items.push(...result.items);
+      if (result.items.length < limit) break;
     }
 
-    return result;
+    return { items, total: items.length };
   } catch (error: any) {
     return rejectWithValue(
       errorText(error.response?.data?.message, "Failed to fetch services.")

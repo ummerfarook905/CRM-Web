@@ -5,6 +5,8 @@ import { api } from "../api/axios";
 export interface Category {
   id: string;
   name: string;
+  /** null for a main category; the main category's id for a subcategory. */
+  parentId: string | null;
 }
 
 interface CategoriesState {
@@ -27,6 +29,7 @@ const normalizeCategory = (item: any): Category | null => {
   return {
     id: String(item.id),
     name: String(item.name),
+    parentId: item.parentId ? String(item.parentId) : null,
   };
 };
 
@@ -36,7 +39,7 @@ export const fetchCategories = createAsyncThunk<
   { rejectValue: string }
 >("categories/fetchAll", async (_, { rejectWithValue }) => {
   try {
-    const response = await api.get("/service-categories");
+    const response = await api.get("/service-categories/tree");
     const result = response.data?.data ?? response.data;
     const items = Array.isArray(result) ? result : result?.categories;
 
@@ -44,7 +47,10 @@ export const fetchCategories = createAsyncThunk<
       return rejectWithValue("The categories API did not return a list.");
     }
 
-    const categories = items.map(normalizeCategory);
+    // Main categories first, each followed by its subcategories.
+    const categories = items
+      .flatMap((item: any) => [item, ...(item?.subcategories ?? [])])
+      .map(normalizeCategory);
 
     if (categories.some((category) => category === null)) {
       return rejectWithValue(
@@ -62,12 +68,13 @@ export const fetchCategories = createAsyncThunk<
 
 export const createCategory = createAsyncThunk<
   Category,
-  string,
+  { name: string; parentId?: string },
   { rejectValue: string }
->("categories/create", async (name, { rejectWithValue }) => {
+>("categories/create", async ({ name, parentId }, { rejectWithValue }) => {
   try {
     const response = await api.post("/service-categories", {
       name: name.trim(),
+      ...(parentId ? { parentId } : {}),
     });
 
     const result = response.data?.data ?? response.data;
@@ -93,12 +100,13 @@ export const createCategory = createAsyncThunk<
 
 export const updateCategory = createAsyncThunk<
   Category,
-  { id: string; name: string },
+  { id: string; name: string; parentId?: string },
   { rejectValue: string }
->("categories/update", async ({ id, name }, { rejectWithValue }) => {
+>("categories/update", async ({ id, name, parentId }, { rejectWithValue }) => {
   try {
     const response = await api.patch(`/service-categories/${id}`, {
       name: name.trim(),
+      ...(parentId ? { parentId } : {}),
     });
 
     const result = response.data?.data ?? response.data;

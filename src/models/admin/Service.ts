@@ -2,6 +2,7 @@
 export interface Service {
   id: number | string;
   name: string;
+  /** "Main category › Subcategory" */
   category: string;
   categoryId: string;
   description: string;
@@ -41,5 +42,6 @@ export interface ApiService {
   category?: string | {
     id?: number | string;
     name: string;
+    parent?: { id: string; name: string } | null;
   } | null;
 }

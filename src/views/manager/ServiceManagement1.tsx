@@ -10,7 +10,6 @@ import {
   MapPin,
   Plus,
   Search,
-  Settings2,
   Wrench,
   X,
 } from "lucide-react";
@@ -20,7 +19,8 @@ import { useAppDispatch, useAppSelector } from "../../app/Hooks";
 import { fetchBookings, updateBooking, type Booking } from "../../services/BookingsSlice";
 import { fetchServices, createService, updateService } from "../../services/ServicesSlice";
 import type { Service as ApiService, CreateServicePayload } from "../../models/admin/Service";
-import { fetchCategories, createCategory } from "../../services/CategoriesSlice";
+import ServiceCategoriesPanel, { SubcategorySelect } from "../shared/ServiceCategories";
+import { fetchCategories } from "../../services/CategoriesSlice";
 import { fetchWorkOrders } from "../../services/WorkMonitoringSlice";
 import { api } from "../../api/axios";
 
@@ -44,7 +44,7 @@ export default function ServiceManagement() {
   const categoryState = useAppSelector((state) => state.categories);
   const services = serviceState.items;
   const bookings = bookingState.items;
-  const categories = categoryState.items.map((item) => item.name);
+  const categories = categoryState.items;
   useEffect(() => {
     void dispatch(fetchServices());
     void dispatch(fetchBookings());
@@ -64,9 +64,6 @@ export default function ServiceManagement() {
   const [serviceModal, setServiceModal] =
     useState(false);
 
-  const [categoryModal, setCategoryModal] =
-    useState(false);
-
   const [scheduleBooking, setScheduleBooking] =
     useState<Booking | null>(null);
 
@@ -75,8 +72,6 @@ export default function ServiceManagement() {
 
   const [editingService, setEditingService] =
     useState<Service | null>(null);
-
-  const [categoryName, setCategoryName] = useState("");
 
   const [serviceForm, setServiceForm] = useState({
     name: "",
@@ -130,7 +125,7 @@ export default function ServiceManagement() {
     setEditingService(null);
     setServiceForm({
       name: "",
-      category: categories[0] ?? "",
+      category: "",
       description: "",
       duration: "2 hours",
       price: "0",
@@ -143,7 +138,7 @@ export default function ServiceManagement() {
     setEditingService(service);
     setServiceForm({
       name: service.name,
-      category: service.category,
+      category: service.categoryId,
       description: service.description,
       duration: service.duration,
       price: String(service.price),
@@ -168,10 +163,10 @@ export default function ServiceManagement() {
       return;
     }
 
-    const categoryId = categoryState.items.find((item) => item.name === serviceForm.category)?.id;
+    const categoryId = serviceForm.category;
     const durationMatch = serviceForm.duration.trim().match(/^(\d+(?:\.\d+)?)\s*(minutes?|mins?|hours?|hrs?|days?)?$/i);
-    if (!categoryId || !durationMatch) {
-      setNotice(!categoryId ? "Select a valid service category." : "Enter a duration such as 90 minutes or 2 hours.");
+    if (!durationMatch) {
+      setNotice("Enter a duration such as 90 minutes or 2 hours.");
       return;
     }
     const amount = Number(durationMatch[1]);
@@ -188,34 +183,6 @@ export default function ServiceManagement() {
       setServiceModal(false);
       setNotice(editingService ? "Service updated successfully." : "Service added successfully.");
     } catch (error) { setNotice(typeof error === "string" ? error : "Failed to save service."); }
-  };
-
-  const addCategory = async (
-    event: React.FormEvent<HTMLFormElement>
-  ): Promise<boolean> => {
-    event.preventDefault();
-
-    const value = categoryName.trim();
-
-    if (!value) return false;
-
-    if (
-      categories.some(
-        (category) =>
-          category.toLowerCase() === value.toLowerCase()
-      )
-    ) {
-      setNotice("That category already exists.");
-      return false;
-    }
-
-    try {
-      await dispatch(createCategory(value)).unwrap();
-      await dispatch(fetchCategories()).unwrap();
-      setCategoryName("");
-      setNotice("Category added successfully.");
-      return true;
-    } catch (error) { setNotice(typeof error === "string" ? error : "Failed to create category."); return false; }
   };
 
   const openSchedule = (booking: Booking) => {
@@ -810,55 +777,13 @@ export default function ServiceManagement() {
 
         {/* Categories */}
         {activeTab === "categories" && (
-          <div id="manager-service-tab-categories" role="tabpanel" aria-labelledby="manager-service-tab-btn-categories" key={activeTab} className="book-page-open p-5">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="font-bold text-slate-900">
-                  Service Categories
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  Organize services by category.
-                </p>
-              </div>
-              <button
-                onClick={() => setCategoryModal(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
-              >
-                <Plus size={16} /> Add Category
-              </button>
-            </div>
-
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {categories.map((category) => {
-                const count = services.filter(
-                  (service) => service.category === category
-                ).length;
-
-                return (
-                  <div
-                    key={category}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-                        <Settings2 size={17} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-slate-800">
-                          {category}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-500">
-                          {count} {count === 1 ? "service" : "services"}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-bold text-slate-400">
-                      {count}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+          <div id="manager-service-tab-categories" role="tabpanel" aria-labelledby="manager-service-tab-btn-categories" key={activeTab} className="book-page-open p-4 sm:p-5">
+            <ServiceCategoriesPanel
+              categories={categories}
+              services={services}
+              canDelete={false}
+              onNotice={setNotice}
+            />
           </div>
         )}
       </section>
@@ -881,31 +806,12 @@ export default function ServiceManagement() {
                 placeholder="Enter service name"
               />
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Category
-                </label>
-                <select
-                  required
-                  value={serviceForm.category}
-                  onChange={(event) =>
-                    setServiceForm({
-                      ...serviceForm,
-                      category: event.target.value,
-                    })
-                  }
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-emerald-600"
-                >
-                  {categories.length === 0 && (
-                    <option value="">Add a category first</option>
-                  )}
-                  {categories.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SubcategorySelect
+                key={editingService?.id ?? "new"}
+                categories={categories}
+                value={serviceForm.category}
+                onChange={(category) => setServiceForm((current) => ({ ...current, category }))}
+              />
 
               <Field
                 label="Duration"
@@ -976,48 +882,9 @@ export default function ServiceManagement() {
               </button>
               <button
                 type="submit"
-                disabled={categories.length === 0}
                 className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {editingService ? "Save Changes" : "Create Service"}
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
-
-      {/* Add category modal */}
-      {categoryModal && (
-        <Modal
-          title="Add Service Category"
-          onClose={() => setCategoryModal(false)}
-        >
-          <form
-            onSubmit={(event) => {
-              void addCategory(event).then((created) => { if (created) setCategoryModal(false); });
-            }}
-            className="space-y-4"
-          >
-            <Field
-              label="Category Name"
-              required
-              value={categoryName}
-              onChange={setCategoryName}
-              placeholder="e.g. Emergency Repair"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setCategoryModal(false)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white"
-              >
-                Add Category
               </button>
             </div>
           </form>
