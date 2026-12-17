@@ -78,6 +78,9 @@ export default function OfficeTasks() {
 
   const advance = async (task: OfficeTask) => {
     const status = nextStatus(task.status); if (!status || advancingId) return;
+    // "Mark completed" takes the place of "Start task", so a double click
+    // would otherwise finish the task; completing also cannot be undone.
+    if (status === "COMPLETED" && !window.confirm(`Mark "${task.title}" as completed? This cannot be undone.`)) return;
     setError(""); setAdvancingId(task.id);
     try { await api.patch(`/office-tasks/${encodeURIComponent(task.id)}/status`, { status }); }
     catch (cause) { setError(errorMessage(cause, "Unable to update task status.")); }

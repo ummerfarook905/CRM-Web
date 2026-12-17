@@ -34,8 +34,12 @@ it("starts then completes a task", async () => {
     status = (body as { status: string }).status;
     return { data: {} };
   });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   await render();
   await act(async () => button("Start task")!.click());
+  await act(async () => button("Mark completed")!.click());
+  expect(patch).toHaveBeenCalledTimes(1);
+  confirm.mockReturnValue(true);
   await act(async () => button("Mark completed")!.click());
   expect(patch.mock.calls.map(([, body]) => body)).toEqual([{ status: "IN_PROGRESS" }, { status: "COMPLETED" }]);
   expect(button("Mark completed")).toBeUndefined();
