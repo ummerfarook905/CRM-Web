@@ -18,6 +18,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../app/Hooks";
 import { fetchWorkOrders, type MonitoredWorkOrder } from "../../services/WorkMonitoringSlice";
+import OfficeWorkSummary from "../shared/OfficeWorkSummary";
 import { useServiceReportPendingCount } from "../../hooks/useServiceReportPendingCount";
 import { api } from "../../api/axios";
 import { getWorkingCalendar } from "../../api/workingCalendar";
@@ -258,6 +259,8 @@ export default function ManagerDashboard() {
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h2 className="text-sm font-bold text-slate-900">Upcoming public holidays</h2><p className="mt-1 text-xs text-slate-500">Company calendar entries for {currentYear}</p></div><button type="button" onClick={() => navigate("/manager/WorkingCalendar")} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:border-emerald-300 hover:text-emerald-800">Open working calendar</button></header>
         {managerDataLoading ? <p role="status" className="p-5 text-sm text-slate-500">Loading upcoming holidays…</p> : upcomingHolidays.length ? <ul className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">{upcomingHolidays.map((holiday) => <li key={holiday.date} className="rounded-xl border border-rose-100 bg-rose-50/60 p-3"><p className="text-xs font-bold text-slate-800">{holiday.name}</p><p className="mt-1 text-[10px] text-slate-600">{new Date(`${holiday.date}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", weekday: "short" })}</p><p className="mt-1 text-[10px] font-semibold text-rose-700">{holiday.isWorkingDay ? "Working day" : "Holiday"}</p></li>)}</ul> : <p className="p-5 text-sm text-slate-500">No upcoming public holidays returned for this year.</p>}
       </section>
+
+      <OfficeWorkSummary path="/manager/OfficeWork" />
 
       <div className="grid gap-5 xl:grid-cols-[1.65fr_1fr]">
         <section className="min-w-0 overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">

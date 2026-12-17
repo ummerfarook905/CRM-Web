@@ -15,6 +15,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAdminDashboardViewModel } from "../../viewmodels/admin/UseAdminDashboardViewModel";
+import OfficeWorkSummary from "../shared/OfficeWorkSummary";
 import { useServiceReportPendingCount } from "../../hooks/useServiceReportPendingCount";
 
 const dateKey = (date: Date) => {
@@ -318,6 +319,8 @@ export default function AdminDashboard() {
           })}
         </div>
       </section>
+
+      <OfficeWorkSummary path="/admin/OfficeWork" />
 
       <div className="grid gap-5 xl:grid-cols-[1.65fr_1fr]">
         <section className="min-w-0 overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
