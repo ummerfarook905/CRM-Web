@@ -23,6 +23,7 @@ import {
   ArrowRightLeft,
   Package,
   ClipboardCheck,
+  Sunrise,
 } from "lucide-react";
 
 import { useState } from "react";
@@ -82,6 +83,7 @@ export default function AdminSideNav({
           icon: ReceiptText,
         },
         { name: "Leave Applications", path: "/admin/LeaveApplications", icon: CalendarDays },
+        { name: "Early Check-in", path: "/admin/EarlyCheckIn", icon: Sunrise },
         { name: "Billing Management", path: "/admin/Billing", icon: ReceiptText },
         {
           name: "Work Orders & Enquiries",

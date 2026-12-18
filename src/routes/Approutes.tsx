@@ -42,6 +42,7 @@ import BillingManagement from "../views/shared/BillingManagement";
 import ProductManagement from "../views/shared/ProductManagement";
 import WorkTransfers from "../views/shared/WorkTransfers";
 import OfficeTasks from "../views/shared/OfficeTasks";
+import EarlyCheckIn from "../views/shared/EarlyCheckIn";
 
 
 export default function AppRoutes() {
@@ -170,6 +171,7 @@ export default function AppRoutes() {
 
           <Route path="Billing" element={<BillingManagement />} />
           <Route path="OfficeWork" element={<OfficeTasks />} />
+          <Route path="EarlyCheckIn" element={<EarlyCheckIn />} />
 
         </Route>
       </Route>
@@ -252,6 +254,7 @@ export default function AppRoutes() {
 
           <Route path="Billing" element={<BillingManagement />} />
           <Route path="OfficeWork" element={<OfficeTasks />} />
+          <Route path="EarlyCheckIn" element={<EarlyCheckIn />} />
 
         </Route>
       </Route>
@@ -263,6 +266,7 @@ export default function AppRoutes() {
           <Route path="working-calendar" element={<WorkingCalendar />} />
           <Route path="billing" element={<BillingManagement />} />
           <Route path="office-work" element={<OfficeTasks />} />
+          <Route path="early-check-in" element={<EarlyCheckIn />} />
         </Route>
       </Route>
 

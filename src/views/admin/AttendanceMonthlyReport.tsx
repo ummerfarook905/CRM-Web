@@ -215,7 +215,7 @@ export default function AttendanceMonthlyReport({
               <CalendarRange size={20} /> Monthly report
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Required {formatMinutes(REQUIRED_DAILY_MINUTES)} a day (9:00 AM – 5:30 PM). Approved overtime first covers a short day; only the rest counts as overtime.
+              Required {formatMinutes(REQUIRED_DAILY_MINUTES)} a day (9:00 AM – 5:30 PM, or from an approved early start). Approved overtime first covers a short day; only the rest counts as overtime.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

@@ -19,9 +19,25 @@ export function minutesOfDayIst(date: Date = new Date()): number {
   return ((total % 1440) + 1440) % 1440;
 }
 
-export function isCheckInOpen(date: Date = new Date()): boolean {
+/** Minutes after midnight of an "HH:mm" time, or null. */
+export function timeToMinutes(value: string | null | undefined): number | null {
+  const match = /^(\d{1,2}):(\d{2})/.exec(value ?? "");
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+/** Today's check-in windows; an approved early start adds a 30-minute window at that time. */
+export function checkInWindows(earlyStart?: number | null): { start: number; end: number }[] {
+  return earlyStart == null ? [...CHECK_IN_WINDOWS] : [{ start: earlyStart, end: earlyStart + 30 }, ...CHECK_IN_WINDOWS];
+}
+
+export function checkInWindowsText(earlyStart?: number | null): string {
+  if (earlyStart == null) return CHECK_IN_WINDOWS_TEXT;
+  return `${clockLabel(earlyStart)}–${clockLabel(earlyStart + 30)}, ${CHECK_IN_WINDOWS_TEXT}`;
+}
+
+export function isCheckInOpen(date: Date = new Date(), earlyStart?: number | null): boolean {
   const minute = minutesOfDayIst(date);
-  return CHECK_IN_WINDOWS.some((window) => minute >= window.start && minute <= window.end);
+  return checkInWindows(earlyStart).some((window) => minute >= window.start && minute <= window.end);
 }
 
 export function clockLabel(minutes: number): string {
@@ -31,17 +47,32 @@ export function clockLabel(minutes: number): string {
   return `${hours12}:${String(mins).padStart(2, "0")} ${hours24 >= 12 ? "PM" : "AM"}`;
 }
 
-export function nextCheckInOpening(date: Date = new Date()): string | null {
+export function nextCheckInOpening(date: Date = new Date(), earlyStart?: number | null): string | null {
   const minute = minutesOfDayIst(date);
-  const next = CHECK_IN_WINDOWS.find((window) => window.start > minute);
+  const next = checkInWindows(earlyStart).find((window) => window.start > minute);
   return next ? clockLabel(next.start) : null;
 }
 
-export function checkInClosedMessage(date: Date = new Date()): string {
-  const next = nextCheckInOpening(date);
+export function checkInClosedMessage(date: Date = new Date(), earlyStart?: number | null): string {
+  const next = nextCheckInOpening(date, earlyStart);
+  const text = checkInWindowsText(earlyStart);
   return next
-    ? `Check-in is closed. It opens again at ${next} (check-in is open ${CHECK_IN_WINDOWS_TEXT}).`
-    : `Check-in is closed for today. Check-in is open ${CHECK_IN_WINDOWS_TEXT}.`;
+    ? `Check-in is closed. It opens again at ${next} (check-in is open ${text}).`
+    : `Check-in is closed for today. Check-in is open ${text}.`;
+}
+
+/** An early start can be any time before the regular 9:00 check-in (mirrors the backend). */
+export const EARLY_START_LATEST = "08:59";
+export function isEarlyStartTime(value: string): boolean {
+  const minutes = timeToMinutes(value);
+  return minutes != null && minutes < 9 * 60;
+}
+
+/** The day an early start gives: 8 h 30 min from the start, 15-minute overtime window around the end. */
+export function earlyDayFor(start: string): { checkIn: string; ends: string; overtime: string } {
+  const minutes = timeToMinutes(start) ?? 9 * 60;
+  const end = minutes + REQUIRED_DAILY_MINUTES;
+  return { checkIn: `${clockLabel(minutes)}–${clockLabel(minutes + 30)}`, ends: clockLabel(end), overtime: `${clockLabel(end - 15)}–${clockLabel(end + 15)}` };
 }
 
 /** Hours and minutes, e.g. 8h 30m. */

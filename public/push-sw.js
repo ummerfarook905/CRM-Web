@@ -2,6 +2,7 @@
 const ROUTES = {
   admin: {
     officeTask: "/admin/OfficeWork",
+    earlyStart: "/admin/EarlyCheckIn",
     overtime: "/admin/Overtime",
     attendance: "/admin/Attendance",
     workOrder: "/admin/WorkMonitoring",
@@ -10,6 +11,7 @@ const ROUTES = {
   },
   manager: {
     officeTask: "/manager/OfficeWork",
+    earlyStart: "/manager/EarlyCheckIn",
     overtime: "/manager/Overtime1",
     attendance: "/manager/Attendance",
     workOrder: "/manager/WorkMonitoring",
@@ -18,6 +20,7 @@ const ROUTES = {
   },
   employee: {
     officeTask: "/office-work",
+    earlyStart: "/early-check-in",
     leave: "/leave-applications",
     fallback: "/office-work",
   },
@@ -29,6 +32,7 @@ function targetPath(data) {
   const type = String(data.type || "").toUpperCase();
   const ref = String(data.referenceType || "").toLowerCase();
   if (ref === "officetask" || type.startsWith("OFFICE_TASK")) return routes.officeTask || routes.fallback;
+  if (ref === "earlystart" || type.startsWith("EARLY_START")) return routes.earlyStart || routes.fallback;
   if (ref === "overtime" || type.startsWith("OVERTIME")) return routes.overtime || routes.fallback;
   if (ref === "attendance" || type.startsWith("ATTENDANCE")) return routes.attendance || routes.fallback;
   if (ref === "workorder" || type.startsWith("WORK_")) return routes.workOrder || routes.fallback;

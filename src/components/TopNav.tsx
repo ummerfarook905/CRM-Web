@@ -22,7 +22,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api/axios";
 import AuthViewModel from "../viewmodels/auth/AuthViewModel";
 import { notificationPath } from "../utils/notificationRouting";
-import { checkInClosedMessage, CHECK_IN_WINDOWS_TEXT, currentPosition, isCheckInOpen, nextCheckInOpening } from "../utils/attendanceTiming";
+import { checkInClosedMessage, checkInWindowsText, currentPosition, isCheckInOpen, nextCheckInOpening, timeToMinutes } from "../utils/attendanceTiming";
 
 interface TopNavProps {
   role: "admin" | "manager";
@@ -239,8 +239,10 @@ export default function TopNav({
     const timer = window.setInterval(() => setClock(new Date()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
-  const checkInOpen = isCheckInOpen(clock);
-  const nextOpening = nextCheckInOpening(clock);
+  // An approved early start for today adds a check-in window at that time.
+  const [earlyStart, setEarlyStart] = useState<number | null>(null);
+  const checkInOpen = isCheckInOpen(clock, earlyStart);
+  const nextOpening = nextCheckInOpening(clock, earlyStart);
 
   // Restore today's state after a reload; only staff (managers) check in.
   useEffect(() => {
@@ -252,6 +254,12 @@ export default function TopNav({
         if (cancelled || !data) return;
         if (data.checkInTime) setCheckInTime(attendanceTimeLabel(data.checkInTime));
         if (data.checkOutTime) setCheckOutTime(attendanceTimeLabel(data.checkOutTime));
+      })
+      .catch(() => undefined);
+    api.get("/attendance/check-in-window")
+      .then((response) => {
+        const data = response.data?.data ?? response.data;
+        if (!cancelled) setEarlyStart(timeToMinutes(data?.earlyStart));
       })
       .catch(() => undefined);
     return () => { cancelled = true; };
@@ -270,8 +278,8 @@ export default function TopNav({
 
   const handleCheckIn = async () => {
     if (checkInTime || attendanceActionLoading) return;
-    if (!isCheckInOpen()) {
-      setAttendanceActionError(checkInClosedMessage());
+    if (!isCheckInOpen(new Date(), earlyStart)) {
+      setAttendanceActionError(checkInClosedMessage(new Date(), earlyStart));
       return;
     }
     setAttendanceActionLoading(true);
@@ -624,7 +632,7 @@ export default function TopNav({
                     <button
                       type="button"
                       disabled={!!checkInTime || !checkInOpen || attendanceActionLoading}
-                      title={!checkInTime && !checkInOpen ? checkInClosedMessage(clock) : undefined}
+                      title={!checkInTime && !checkInOpen ? checkInClosedMessage(clock, earlyStart) : undefined}
                       onClick={() => void handleCheckIn()}
                       className="flex w-full items-center gap-3 rounded-lg bg-emerald-50 px-3 py-3 text-left text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -643,7 +651,7 @@ export default function TopNav({
                             ? "Start your shift · shares your location"
                             : nextOpening
                             ? `Opens at ${nextOpening}`
-                            : `Closed · open ${CHECK_IN_WINDOWS_TEXT}`}
+                            : `Closed · open ${checkInWindowsText(earlyStart)}`}
                         </span>
                       </span>
                     </button>
