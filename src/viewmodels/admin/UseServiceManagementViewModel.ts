@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../api/axios";
+import { NO_PHOTO_CHANGE, saveServicePhoto, type ServicePhotoChange } from "../../utils/servicePhoto";
 
 import {
   useAppDispatch,
@@ -88,6 +89,8 @@ export function useServiceManagementViewModel() {
   const [notice, setNotice] = useState("");
 
   const [serviceForm, setServiceForm] = useState(initialServiceForm);
+  const [servicePhoto, setServicePhoto] = useState<ServicePhotoChange>(NO_PHOTO_CHANGE);
+  const [savingService, setSavingService] = useState(false);
   const [scheduleForm, setScheduleForm] = useState(initialScheduleForm);
 
   // Initial API loading
@@ -209,6 +212,7 @@ export function useServiceManagementViewModel() {
   const openAddService = () => {
     setEditingService(null);
     setServiceForm(initialServiceForm);
+    setServicePhoto(NO_PHOTO_CHANGE);
     setServiceModal(true);
   };
 
@@ -229,6 +233,7 @@ export function useServiceManagementViewModel() {
       defaultMaintenanceFrequency:
         service.defaultMaintenanceFrequency ?? "",
     });
+    setServicePhoto(NO_PHOTO_CHANGE);
     setServiceModal(true);
   };
 
@@ -279,7 +284,10 @@ export function useServiceManagementViewModel() {
         isActive: serviceForm.status === "Active",
     };
 
+    if (savingService) return;
+    setSavingService(true);
     try {
+      let serviceId: number | string;
       if (editingService) {
         await dispatch(
           updateService({
@@ -287,13 +295,14 @@ export function useServiceManagementViewModel() {
             ...payload,
           })
         ).unwrap();
-
-        setNotice("Service updated successfully.");
+        serviceId = editingService.id;
       } else {
-        await dispatch(createService(payload)).unwrap();
-        setNotice("Service added successfully.");
+        serviceId = (await dispatch(createService(payload)).unwrap()).id;
       }
 
+      const photoError = await saveServicePhoto(dispatch, serviceId, servicePhoto);
+      const saved = editingService ? "Service updated" : "Service added";
+      setNotice(photoError ? `${saved}, but the photo was not saved: ${photoError}` : `${saved} successfully.`);
       setServiceModal(false);
     } catch (error) {
       setNotice(
@@ -301,6 +310,8 @@ export function useServiceManagementViewModel() {
           ? error
           : "Failed to save service. Check the API response."
       );
+    } finally {
+      setSavingService(false);
     }
   };
 
@@ -446,6 +457,9 @@ export function useServiceManagementViewModel() {
     managersError,
     editingService,
     serviceForm,
+    servicePhoto,
+    setServicePhoto,
+    savingService,
     setServiceForm,
     scheduleForm,
     setScheduleForm,

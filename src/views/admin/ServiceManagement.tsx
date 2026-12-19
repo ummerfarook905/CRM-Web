@@ -20,6 +20,8 @@ import { createPortal } from "react-dom";
 import {useServiceManagementViewModel} from "../../viewmodels/admin/UseServiceManagementViewModel";
 
 import ServiceCategoriesPanel, { SubcategorySelect } from "../shared/ServiceCategories";
+import ServicePhotoField from "../shared/ServicePhotoField";
+import { resolveApiAssetUrl } from "../../api/axios";
 import type { Service } from "../../models/admin/Service";
 
 import type { Booking } from "../../services/BookingsSlice";
@@ -507,6 +509,14 @@ export default function ServiceManagement() {
                 />
               </div>
 
+              <div className="sm:col-span-2">
+                <ServicePhotoField
+                  currentImage={vm.editingService?.image}
+                  value={vm.servicePhoto}
+                  onChange={vm.setServicePhoto}
+                />
+              </div>
+
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                   Status
@@ -587,9 +597,10 @@ export default function ServiceManagement() {
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900"
+                disabled={vm.savingService}
+                className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-50"
               >
-                {vm.editingService ? "Save Changes" : "Create Service"}
+                {vm.savingService ? "Saving…" : vm.editingService ? "Save Changes" : "Create Service"}
               </button>
             </div>
           </form>
@@ -910,7 +921,7 @@ function ServiceCard({
       <div className="p-4">
         {service.image && (
           <img
-            src={service.image}
+            src={resolveApiAssetUrl(service.image)}
             alt={service.name}
             className="mb-4 h-36 w-full rounded-lg object-cover"
           />

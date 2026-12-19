@@ -20,6 +20,8 @@ import { fetchBookings, updateBooking, type Booking } from "../../services/Booki
 import { fetchServices, createService, updateService } from "../../services/ServicesSlice";
 import type { Service as ApiService, CreateServicePayload } from "../../models/admin/Service";
 import ServiceCategoriesPanel, { SubcategorySelect } from "../shared/ServiceCategories";
+import ServicePhotoField from "../shared/ServicePhotoField";
+import { NO_PHOTO_CHANGE, saveServicePhoto, type ServicePhotoChange } from "../../utils/servicePhoto";
 import { fetchCategories } from "../../services/CategoriesSlice";
 import { fetchWorkOrders } from "../../services/WorkMonitoringSlice";
 import { api } from "../../api/axios";
@@ -82,6 +84,9 @@ export default function ServiceManagement() {
     status: "Active" as Service["status"],
   });
 
+  const [servicePhoto, setServicePhoto] = useState<ServicePhotoChange>(NO_PHOTO_CHANGE);
+  const [savingService, setSavingService] = useState(false);
+
   const [scheduleForm, setScheduleForm] = useState({
     date: "",
     time: "09:00",
@@ -131,6 +136,7 @@ export default function ServiceManagement() {
       price: "0",
       status: "Active",
     });
+    setServicePhoto(NO_PHOTO_CHANGE);
     setServiceModal(true);
   };
 
@@ -144,6 +150,7 @@ export default function ServiceManagement() {
       price: String(service.price),
       status: service.status,
     });
+    setServicePhoto(NO_PHOTO_CHANGE);
     setServiceModal(true);
   };
 
@@ -177,12 +184,25 @@ export default function ServiceManagement() {
       estimatedDuration, basePrice: price, requiresMaintenance: editingService?.requiresMaintenance ?? false,
       defaultMaintenanceFrequency: editingService?.defaultMaintenanceFrequency ?? null, isActive: serviceForm.status === "Active",
     };
+    if (savingService) return;
+    setSavingService(true);
     try {
-      if (editingService) await dispatch(updateService({ id: editingService.id, ...payload })).unwrap();
-      else await dispatch(createService(payload)).unwrap();
+      let serviceId: number | string;
+      if (editingService) {
+        await dispatch(updateService({ id: editingService.id, ...payload })).unwrap();
+        serviceId = editingService.id;
+      } else {
+        serviceId = (await dispatch(createService(payload)).unwrap()).id;
+      }
+      const photoError = await saveServicePhoto(dispatch, serviceId, servicePhoto);
+      const saved = editingService ? "Service updated" : "Service added";
       setServiceModal(false);
-      setNotice(editingService ? "Service updated successfully." : "Service added successfully.");
-    } catch (error) { setNotice(typeof error === "string" ? error : "Failed to save service."); }
+      setNotice(photoError ? `${saved}, but the photo was not saved: ${photoError}` : `${saved} successfully.`);
+    } catch (error) {
+      setNotice(typeof error === "string" ? error : "Failed to save service.");
+    } finally {
+      setSavingService(false);
+    }
   };
 
   const openSchedule = (booking: Booking) => {
@@ -872,6 +892,12 @@ export default function ServiceManagement() {
               />
             </div>
 
+            <ServicePhotoField
+              currentImage={editingService?.image}
+              value={servicePhoto}
+              onChange={setServicePhoto}
+            />
+
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
               <button
                 type="button"
@@ -882,9 +908,10 @@ export default function ServiceManagement() {
               </button>
               <button
                 type="submit"
+                disabled={savingService}
                 className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
               >
-                {editingService ? "Save Changes" : "Create Service"}
+                {savingService ? "Saving…" : editingService ? "Save Changes" : "Create Service"}
               </button>
             </div>
           </form>

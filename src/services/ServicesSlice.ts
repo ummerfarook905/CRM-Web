@@ -242,6 +242,30 @@ export const updateService = createAsyncThunk<
   }
 });
 
+/** Uploads (file) or removes (null) the service photo. */
+export const setServiceImage = createAsyncThunk<
+  { id: number | string; image: string | null },
+  { id: number | string; file: File | null },
+  { rejectValue: string }
+>("services/setImage", async ({ id, file }, { rejectWithValue }) => {
+  try {
+    const path = `/services/${encodeURIComponent(String(id))}/image`;
+    let response;
+    if (file) {
+      const form = new FormData();
+      form.append("image", file);
+      response = await api.post(path, form, { headers: { "Content-Type": "multipart/form-data" } });
+    } else {
+      response = await api.delete(path);
+    }
+    const result = response.data?.data ?? response.data;
+    const image = typeof result?.image === "string" && result.image ? result.image : null;
+    return { id, image };
+  } catch (error: any) {
+    return rejectWithValue(errorText(error.response?.data?.message, file ? "Failed to upload the service photo." : "Failed to remove the service photo."));
+  }
+});
+
 export const deleteService = createAsyncThunk<
   number | string,
   number | string,
@@ -307,6 +331,10 @@ const servicesSlice = createSlice({
       })
       .addCase(updateService.rejected, (state, action) => {
         state.error = action.payload ?? "Failed to update service.";
+      })
+      .addCase(setServiceImage.fulfilled, (state, action) => {
+        const item = state.items.find((service) => service.id === action.payload.id);
+        if (item) item.image = action.payload.image;
       })
       .addCase(deleteService.fulfilled, (state, action) => {
         state.items = state.items.filter(
